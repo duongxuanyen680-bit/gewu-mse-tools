@@ -1,5 +1,7 @@
 # 架构治理进度
 
+全貌见 `MAP.md`，决策见 `ADR.md`，待办见 `BACKLOG.md`。
+
 分支 `claude/stoic-johnson-4gh2qa`。每批一个提交，提交前跑 `npm test` 和 `npm run verify`。
 
 ## 验证方式
@@ -22,3 +24,4 @@
 | 9 | 模块生命周期契约写明；运行时样式表并入 `styles.css` | 完成 |
 | 10 | 明暗存储键导出为 `THEME_KEY` 并与首帧脚本对齐检查；README 站名改正 | 完成 |
 | 11 | 长审计改为 `--mode audit` 显式开启，`npm run audit` 补上有限互溶全量审计 | 完成 |
+| 12 | 架构地图 `MAP.md`（分层、模块、契约、状态归属、单一出处、技术方案、有意保留的重复）；架构测试加引用无环检查 | 完成 |

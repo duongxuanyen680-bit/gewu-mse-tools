@@ -1,6 +1,6 @@
 // 架构约束。每条对应 docs/architecture/ADR.md 里的一条决策；要放宽先改 ADR。
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, normalize, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MODULES, NAV } from './registry.js';
 import { markSvg } from './marks.js';
@@ -98,5 +98,24 @@ describe('架构约束', () => {
     };
     walk(join(ROOT, 'src'));
     expect(tests.filter((file) => file !== 'src/architecture.test.js' && read(file).includes('npm_lifecycle_event'))).toEqual([]);
+  });
+
+  it('ADR-006 源码的静态引用没有环', () => {
+    const graph = new Map(sources().map((file) => [file, [...read(file).matchAll(/^import[^'"]*from\s+'(\.[^']+)'/gm)]
+      .map((m) => normalize(join(dirname(file), m[1])))]));
+    const cycles = [];
+    const state = new Map();
+    const visit = (file, path) => {
+      if (state.get(file) === 'done') return;
+      if (state.get(file) === 'open') {
+        cycles.push([...path.slice(path.indexOf(file)), file].join(' → '));
+        return;
+      }
+      state.set(file, 'open');
+      for (const dep of graph.get(file) || []) visit(dep, [...path, file]);
+      state.set(file, 'done');
+    };
+    for (const file of graph.keys()) visit(file, []);
+    expect(cycles).toEqual([]);
   });
 });

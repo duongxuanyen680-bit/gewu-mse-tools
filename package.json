@@ -1,0 +1,27 @@
+{
+  "name": "lattice-bench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "audit": "vitest run src/core/ternary-audit.test.js",
+    "qa": "node qa/shoot.mjs",
+    "verify": "node qa/verify/verify.mjs",
+    "check": "npm test -s -- --reporter=dot && vite build --logLevel error && node qa/verify/verify.mjs",
+    "deploy": "vite build --logLevel error && npx wrangler pages deploy dist --project-name mse-tools --branch main --commit-dirty=true"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "happy-dom": "^15.11.7",
+    "pixelmatch": "8.0.0",
+    "playwright": "1.49.1",
+    "pngjs": "7.0.0",
+    "vite": "6.0.11",
+    "vitest": "3.0.5"
+  }
+}

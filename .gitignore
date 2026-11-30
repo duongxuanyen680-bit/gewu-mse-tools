@@ -1,0 +1,10 @@
+node_modules/
+# 软链接不是目录，上一行匹配不到
+node_modules
+dist/
+*.log
+qa/verify-out/
+decisions.tsv
+.DS_Store
+*.zip
+qa/promo/out/

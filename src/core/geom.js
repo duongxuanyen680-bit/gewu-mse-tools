@@ -30,7 +30,7 @@ export function lerp(a, b, t) {
   return add(a, mul(sub(b, a), t));
 }
 
-export function gcd(a, b) {
+function gcd(a, b) {
   let x = Math.abs(Math.round(a));
   let y = Math.abs(Math.round(b));
   while (y) {
@@ -199,14 +199,6 @@ export function convexSection(points, origin, normal) {
   const uniq = uniquePoints(hits, 1e-6);
   if (uniq.length < 3) return null;
   return sortLoop(uniq, n);
-}
-
-export function minImageDelta(a, b) {
-  return [0, 1, 2].map((i) => {
-    let d = b[i] - a[i];
-    d -= Math.round(d);
-    return d;
-  });
 }
 
 export function cartesian(frac, vectors) {

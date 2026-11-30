@@ -2,7 +2,7 @@ import { cartesian, solve3, wrap01 } from './geom.js';
 
 const PHI = (1 + Math.sqrt(5)) / 2;
 
-export function wrapKey(p) {
+function wrapKey(p) {
   return p.map((v) => {
     let w = wrap01(v);
     if (w > 1 - 1e-8) w = 0;
@@ -339,7 +339,7 @@ function evenPerms(v) {
   return [[x, y, z], [z, x, y], [y, z, x]];
 }
 
-export function c60Positions() {
+function c60Positions() {
   const sets = [
     [0, 1, 3 * PHI],
     [1, 2 + PHI, 2 * PHI],
@@ -360,7 +360,7 @@ export function c60Positions() {
   return uniq;
 }
 
-export function c60Graph(points = c60Positions()) {
+function c60Graph(points = c60Positions()) {
   const dmin = points.reduce((best, p, i) => {
     for (let j = i + 1; j < points.length; j += 1) {
       const d = Math.hypot(points[j][0] - p[0], points[j][1] - p[1], points[j][2] - p[2]);

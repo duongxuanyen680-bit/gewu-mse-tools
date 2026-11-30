@@ -12,7 +12,7 @@ const FOLD_FAMILY = {
 
 export const LOCKED_ZONE = [0, -1, 1];
 
-export function upperPole(h, k, l) {
+function upperPole(h, k, l) {
   const g = gcdAll([h, k, l]);
   let H = h / g;
   let K = k / g;
@@ -25,7 +25,7 @@ export function upperPole(h, k, l) {
   return [H === 0 ? 0 : H, K === 0 ? 0 : K, L === 0 ? 0 : L];
 }
 
-export function foldOf(hkl) {
+function foldOf(hkl) {
   const a = hkl.map((v) => Math.abs(v)).sort((p, q) => p - q);
   const zeros = a.filter((v) => v === 0).length;
   if (zeros === 2) return '四重';

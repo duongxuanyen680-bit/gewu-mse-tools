@@ -3,7 +3,7 @@ import * as site from './ternary.js';
 // Fixed before the audit: fractions/composition are unitless; 1e-6 allows roundoff,
 // not a visible composition error. Area is divided by the whole triangle's area.
 // Geometry uses 1e-9 of a composition edge; temperatures use 1e-8 of the full range.
-export const TOLERANCES = Object.freeze({
+const TOLERANCES = Object.freeze({
   fraction: 1e-6, composition: 1e-6, area: 1e-6,
   geometry: 1e-9, temperature: 1e-8, zero: 1e-12,
 });
@@ -13,8 +13,8 @@ const E = TOLERANCES.geometry;
 export const COOLING_PROBE_DELTA = 1e-3;
 // The public section is 460 px wide; only a <= 1 px endpoint closure is diagnostic.
 export const ENDCAP_WIDTH = 1 / 460;
-export const NEAR_H_MIN_SPAN = 0.1;
-export const NEAR_H_MAX_SLOPE = 0.05;
+const NEAR_H_MIN_SPAN = 0.1;
+const NEAR_H_MAX_SLOPE = 0.05;
 const CORNERS = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 const PHASE_CORNER = { α: CORNERS[0], β: CORNERS[1], γ: CORNERS[2] };
 const apiOf = (opts) => ({ ...site, ...opts.api });

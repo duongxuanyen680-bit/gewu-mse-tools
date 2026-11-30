@@ -118,4 +118,22 @@ describe('架构约束', () => {
     for (const file of graph.keys()) visit(file, []);
     expect(cycles).toEqual([]);
   });
+
+  it('ADR-012 每个导出都有别的文件在用', () => {
+    const everything = (dir) => readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name);
+      return statSync(path).isDirectory() ? everything(path) : [relative(ROOT, path)];
+    });
+    const readers = [...everything(join(ROOT, 'src')), ...everything(join(ROOT, 'qa')).filter((f) => f.endsWith('.mjs')), 'run-audit.mjs']
+      .filter((file) => file.endsWith('.js') || file.endsWith('.mjs'));
+    const texts = new Map(readers.map((file) => [file, read(file)]));
+    const unused = [];
+    for (const file of sources()) {
+      for (const [, name] of read(file).matchAll(/^export (?:async )?(?:function|const|let|class) (\w+)/gm)) {
+        const word = new RegExp(`\\b${name}\\b`);
+        if (![...texts].some(([other, text]) => other !== file && word.test(text))) unused.push(`${file} ${name}`);
+      }
+    }
+    expect(unused).toEqual([]);
+  });
 });

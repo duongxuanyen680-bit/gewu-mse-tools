@@ -90,7 +90,7 @@ function fmtTemp(T) {
   return n < 0 ? `\u2212${Math.abs(n)}` : String(n);
 }
 
-export function fmtTime(s) {
+function fmtTime(s) {
   if (s < 60) return `${Number(s.toPrecision(2))} s`;
   if (s < 3600) return `${Number((s / 60).toPrecision(2))} min`;
   return `${Number((s / 3600).toPrecision(2))} h`;

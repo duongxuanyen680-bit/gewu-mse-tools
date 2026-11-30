@@ -5,7 +5,7 @@ const EPS = 1e-8;
 const HALF = 1.5;
 const APPROACH = 2.2;
 
-export const MARK = {
+const MARK = {
   kink: '不阻碍，线张力下可拉直',
   jogEdge: '可滑移，阻力较大',
   jogScrew: '阻碍滑移，小割阶拖曳点缺陷',
@@ -201,11 +201,6 @@ export const PRESETS = [
     b: { name: 'L2', kind: 'edge', xi: [0, 1, 0], b: [-1, 0, 0], n: [0, 0, 1] },
   },
 ].map((item) => ({ ...item, a: prepare(item.a), b: prepare(item.b) }));
-
-export function sameStep(segment, burgers) {
-  const d = sub(segment[1], segment[0]);
-  return sub(d, burgers).every((v) => Math.abs(v) <= 1e-6) && Math.abs(len(d) - len(burgers)) <= 1e-6;
-}
 
 export function arrowPose(origin, burgers) {
   const L = len(burgers);
@@ -418,7 +413,7 @@ function cleanZero(value) {
   return Math.abs(value) < 1e-12 ? 0 : value;
 }
 
-export function reduceIndices(vec) {
+function reduceIndices(vec) {
   if (!Array.isArray(vec) || vec.length !== 3) throw new Error('须为三维向量');
   if (len(vec) <= EPS) return [0, 0, 0];
   for (let d = 1; d <= 72; d += 1) {

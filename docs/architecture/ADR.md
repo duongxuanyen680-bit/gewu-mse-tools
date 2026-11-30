@@ -109,3 +109,11 @@
 决定：长审计只在 `vitest --mode audit` 下跑，测试里读 `import.meta.env.MODE`。`npm run audit` 带上这两个文件。`--mode` 不靠 shell 环境变量写法，Windows 上同样可用。
 
 约束：架构测试检查测试文件不再读 `npm_lifecycle_event`。
+
+## ADR-012 导出即接口：没人用的不导出，没人调的删掉
+
+背景：core 和模块里有 36 个导出在别的文件里没有读者（测试和 qa 脚本也算读者）。其中 8 个连本文件里也没人调用，是死代码：`crystal.js` 的 `directionEnds`、`drawDirection`、`drawPlane`、`randomIndices`、`idealCoverA`，`dislocation.js` 的 `sameStep`，`geom.js` 的 `minImageDelta`，`ternary.js` 的 `openSegmentsCross`。其余只在本文件内用，导出只是把内部细节挂到了接口上。
+
+决定：删掉 8 个死函数；其余 28 个去掉 `export`。
+
+约束：架构测试检查 `src` 里每个导出都在别的文件（含测试、qa 脚本、`run-audit.mjs`）出现。

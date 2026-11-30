@@ -7,7 +7,7 @@ const IDEAL_CA = Math.sqrt(8 / 3);
 export const SITE_COVER_A = 1.6;
 const CUT_EPS = 1e-7;
 
-export function integers(vals) {
+function integers(vals) {
   for (let d = 1; d <= 72; d++) {
     const scaled = vals.map((v) => v * d);
     if (scaled.every((v) => Math.abs(v - Math.round(v)) < 1e-6)) {
@@ -138,7 +138,7 @@ export function cubicD(hkl, a = 1) {
   return a / Math.hypot(h, k, l);
 }
 
-export function hexVectors(a = 1, coverA = IDEAL_CA) {
+function hexVectors(a = 1, coverA = IDEAL_CA) {
   const c = a * coverA;
   return [[a, 0, 0], [-a / 2, (a * Math.sqrt(3)) / 2, 0], [0, 0, c]];
 }
@@ -180,15 +180,6 @@ export function sameDirection(a, b) {
   const P = positive(A);
   const Q = positive(B);
   return P.every((v, k) => v === Q[k]);
-}
-
-export function randomIndices(rand = Math.random) {
-  for (let n = 0; n < 80; n++) {
-    const v = [0, 1, 2].map(() => Math.floor(rand() * 7) - 3);
-    const span = v.reduce((s, x) => s + Math.abs(x), 0);
-    if (span > 0 && span <= 6) return v;
-  }
-  return [1, 0, 0];
 }
 
 export function axisIntercepts(hkl) {
@@ -516,40 +507,6 @@ export function gradeCrystal(system, kind, secret, guess) {
   return kind === 'plane' ? samePlane(three(secret), three(guess)) : sameDirection(three(secret), three(guess));
 }
 
-export function directionEnds(uvw) {
-  const start = [0, 0, 0];
-  const end = uvw.map((v) => v);
-  for (let i = 0; i < 3; i++) {
-    if (end[i] < 0) {
-      start[i] = -end[i];
-      end[i] = 0;
-    }
-  }
-  return { start, end };
-}
-
-export function drawPlane(indices, system, a = 1, coverA = SITE_COVER_A) {
-  const cell = cellOf(system, a, coverA);
-  const plane = interceptPlane(indices, system);
-  return planeCut(cell, plane.idx, plane.level).points;
-}
-
-export function drawDirection(indices, system, a = 1, coverA = SITE_COVER_A) {
-  const uvw = system === 'hex'
-    ? (indices.length === 4 ? dir4to3(indices) : integers(indices))
-    : integers(indices);
-  const cell = cellOf(system, a, coverA);
-  const placed = placeDirection(cell, uvw);
-  return {
-    start: placed.start,
-    end: placed.end,
-    uvw,
-    length: placed.length,
-    startFrac: placed.startFrac,
-    translated: placed.translated,
-  };
-}
-
 export function formatIndexPart(n) {
   const whole = Math.round(n);
   if (Math.abs(n - whole) > 1e-6 || whole <= -10 || whole >= 10) return String(Math.round(n * 1000) / 1000);
@@ -566,5 +523,4 @@ export function onZone(hkl, axis) {
   return Math.abs(dot(hkl, axis)) < 1e-8;
 }
 
-export const idealCoverA = IDEAL_CA;
 export { len };

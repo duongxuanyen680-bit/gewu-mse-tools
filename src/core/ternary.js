@@ -8,7 +8,7 @@ const H = Math.sqrt(3) / 2;
 
 // 原站 ternary-textbook-models.js 的 PHASES。亮暗同一套色，不改全站 PHASE。
 // 四相反应带用四相平面那一个色。
-export const TERNARY_FILL = {
+const TERNARY_FILL = {
   L: '#94a9ba',
   α: '#219e8f',
   β: '#d29536',
@@ -989,15 +989,6 @@ export function isothermCaptions(model, T, scale = 450) {
   return out;
 }
 
-export function openSegmentsCross(p, q, r, s) {
-  const P = toXY(p);
-  const Q = toXY(q);
-  const R = toXY(r);
-  const S = toXY(s);
-  const side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-  return side(P, Q, R) * side(P, Q, S) < 0 && side(R, S, P) * side(R, S, Q) < 0;
-}
-
 function uOf(T) {
   if (T >= 0.65) return (T - 0.3) / 0.7;
   const t = (0.65 - T) / 0.15;
@@ -1136,7 +1127,7 @@ function orderPhases(side) {
 }
 
 // 三元输出只认这一套：L 在前，然后 α、β、γ。加号和箭头两侧都不加空格。铁碳的 γ+α 不走这里。
-export function phaseName(name) {
+function phaseName(name) {
   const text = String(name).replace(/\s+/g, '');
   if (!text) return text;
   if (text.includes('→')) return text.split('→').map(orderPhases).join('→');
@@ -1626,7 +1617,7 @@ const EUTECTIC_MELT_MIN = 0.72;
 const round3 = (v) => Math.round(v * 1000) / 1000;
 const clampTemp = (v, lo, hi) => Math.min(hi, Math.max(lo, round3(v)));
 
-export function clearTernaryCaches() {
+function clearTernaryCaches() {
   isoCache.clear();
   sectionCache.clear();
   verticalCache.clear();

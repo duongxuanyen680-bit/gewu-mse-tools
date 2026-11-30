@@ -65,7 +65,7 @@ const NARROW_GLYPH = {
   A: 19.3, B: 20, H: 21.1, J: 16, N: 21, G: 22, D: 21, E: 18, F: 16, S: 18, P: 19.3, K: 21, d: 16,
 };
 
-export function narrowViewH(elemW, elemH) {
+function narrowViewH(elemW, elemH) {
   if (!(elemW > 0) || !(elemH > 0)) return DIAGRAM_VIEW.height;
   return Math.max(DIAGRAM_VIEW.height, Math.round(DIAGRAM_VIEW.width * elemH / elemW));
 }
@@ -95,7 +95,7 @@ function narrowBoxesHit(a, b, gap) {
 
 // 窄屏字被 11px 地板抬到约 29 用户单位，768 高的视图装不下温度列和包晶插图。
 // 视图加高到舞台比例后，缩放仍由宽度决定，渲染字号不低于上一轮。
-export function narrowSpec(font, viewH, mode, w, slop = 1) {
+function narrowSpec(font, viewH, mode, w, slop = 1) {
   const k = font / 29;
   const line = 42 * k;
   const ascent = 34 * k;

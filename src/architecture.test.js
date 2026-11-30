@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { MODULES, NAV } from './registry.js';
 import { markSvg } from './marks.js';
 import { shape } from './launch-cloud.js';
+import { THEME_KEY } from './theme.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 
@@ -80,5 +81,9 @@ describe('架构约束', () => {
 
   it('ADR-009 样式只写在 styles.css，运行时不往 head 里塞样式表', () => {
     expect(offenders(/createElement\(\s*'style'\s*\)|document\.head\.append/)).toEqual([]);
+  });
+
+  it('ADR-010 首帧前的明暗脚本和 theme.js 读同一个存储键', () => {
+    expect(read('index.html')).toContain(`localStorage.getItem('${THEME_KEY}')`);
   });
 });

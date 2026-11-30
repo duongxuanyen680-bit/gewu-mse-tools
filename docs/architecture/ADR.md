@@ -95,3 +95,9 @@
 删除：八个模块 `destroy()` 里 31 行 DOM 移除；`mount` 的第三个参数；两段运行时样式表注入。更新日志保留一个空的 `destroy()`，旧测试直接调用它。
 
 约束：架构测试检查源码里不出现 `createElement('style')` 和 `document.head.append…`。
+
+## ADR-010 明暗存储键是对外契约
+
+背景：明暗偏好存在用户浏览器的 `lattice-bench-theme` 里。`index.html` 首帧前的内联脚本和 `theme.js` 各写一遍这个键，内联脚本不能 import。
+
+决定：键名不改（改了会丢掉所有用户记住的明暗）。`theme.js` 导出 `THEME_KEY`；架构测试检查 `index.html` 的内联脚本读的是同一个键。README 里写错的水印字（「材格志」）改成代码实际写的「格物」。

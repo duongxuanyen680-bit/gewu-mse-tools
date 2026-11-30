@@ -53,7 +53,9 @@ npm run qa
 | structures.test.js | 14 |
 | ternary.test.js | 37 |
 
-同一天 `npm run build` 成功。最大的一块是 512 kB，构建只给出体积提示。
+同一天 `npm run build` 成功。
+
+架构约束在 `src/architecture.test.js`，随 `npm test` 一起跑；分层由 `npm run lint` 检查。约束对应的决策见 `docs/architecture/ADR.md`，全貌见 `docs/architecture/MAP.md`。最大的一块是 512 kB，构建只给出体积提示。
 
 ## 截图
 

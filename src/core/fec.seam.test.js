@@ -1,49 +1,21 @@
-import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CHROME, chromeArgs } from '../../qa/shell-lib.mjs';
+import { startApp } from '../../qa/shell-lib.mjs';
 
 const PORT = 5196;
-let server;
+let app;
 let browser;
 
 function de(a, b) {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
-async function waitForPort() {
-  for (let i = 0; i < 50; i += 1) {
-    try {
-      const res = await fetch(`http://127.0.0.1:${PORT}/`);
-      if (res.ok) return;
-    } catch {
-      // server still starting
-    }
-    await new Promise((resolve) => setTimeout(resolve, 200));
-  }
-  throw new Error('vite did not start');
-}
-
 beforeAll(async () => {
-  const root = fileURLToPath(new URL('../..', import.meta.url));
-  server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], {
-    cwd: root,
-    detached: process.platform !== 'win32',
-    stdio: 'ignore',
-  });
-  await waitForPort();
-  browser = await chromium.launch({
-    executablePath: CHROME,
-    args: chromeArgs({ webgl: false }),
-  });
+  app = await startApp({ port: PORT });
+  browser = app.browser;
 }, 40000);
 
 afterAll(async () => {
-  await browser?.close();
-  if (server?.pid) {
-    try { process.kill(-server.pid, 'SIGTERM'); } catch { server.kill('SIGTERM'); }
-  }
+  await app?.close();
 });
 
 async function columnColors(page, carbons) {

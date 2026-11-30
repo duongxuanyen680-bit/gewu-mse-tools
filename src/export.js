@@ -1,4 +1,5 @@
 import { cssVar, themeNow } from './theme.js';
+import { SVG_NS } from './svg.js';
 
 export const BRAND_NAME = '格物';
 
@@ -217,7 +218,7 @@ export function svgToCanvas(svg, scale = 2) {
   if (!clone.style.fontFamily) clone.style.fontFamily = getComputedStyle(svg).fontFamily;
   clone.setAttribute('width', String(w));
   clone.setAttribute('height', String(h));
-  if (!clone.getAttribute('xmlns')) clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  if (!clone.getAttribute('xmlns')) clone.setAttribute('xmlns', SVG_NS);
   const xml = new XMLSerializer().serializeToString(clone);
   const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
   return new Promise((resolve, reject) => {

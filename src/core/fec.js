@@ -759,23 +759,20 @@ export function tieLine(w, t) {
 
 export function plotLayout(width = 960, height = 640) {
   const pad = { l: 64, r: 28, t: 22, b: 48 };
-  const x0 = pad.l;
-  const y0 = pad.t;
-  const x1 = width - pad.r;
-  const y1 = height - pad.b;
-  const c0 = 0;
-  const c1 = CEM;
-  const t0 = T_MIN;
-  const t1 = T_MAX;
+  return { ...plotFrame(pad.l, pad.t, width - pad.r, height - pad.b), pad, width, height };
+}
+
+// 绘图区 (x0, y0)–(x1, y1) 上，含碳量 0–6.69% 横排，温度 T_MAX 在上、T_MIN 在下。
+export function plotFrame(x0, y0, x1, y1) {
   const toXY = (c, t) => ({
-    x: x0 + ((c - c0) / (c1 - c0)) * (x1 - x0),
-    y: y0 + ((t1 - t) / (t1 - t0)) * (y1 - y0),
+    x: x0 + (c / CEM) * (x1 - x0),
+    y: y0 + ((T_MAX - t) / (T_MAX - T_MIN)) * (y1 - y0),
   });
   const toCT = (x, y) => ({
-    c: c0 + ((x - x0) / (x1 - x0)) * (c1 - c0),
-    t: t1 - ((y - y0) / (y1 - y0)) * (t1 - t0),
+    c: ((x - x0) / (x1 - x0)) * CEM,
+    t: T_MAX - ((y - y0) / (y1 - y0)) * (T_MAX - T_MIN),
   });
-  return { toXY, toCT, pad, width, height, x0, y0, x1, y1 };
+  return { toXY, toCT, x0, y0, x1, y1 };
 }
 
 export function roomPhase(w) {

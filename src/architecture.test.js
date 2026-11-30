@@ -65,4 +65,8 @@ describe('架构约束', () => {
       .filter((file) => names.some((name) => read(file).includes(`'${name}'`)));
     expect(elsewhere).toEqual([]);
   });
+
+  it('ADR-004 SVG 元素只由 svg.js 建', () => {
+    expect(offenders(/createElementNS|http:\/\/www\.w3\.org\/2000\/svg/, ['src/svg.js'])).toEqual([]);
+  });
 });

@@ -54,8 +54,8 @@ import { createView, disposeTree, lineGeom, meshArrow } from '../scene.js';
 import { stageTools, tool } from '../ui.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cssVar, onTheme, themeNow } from '../theme.js';
+import { svgEl as el } from '../svg.js';
 
-const NS = 'http://www.w3.org/2000/svg';
 
 // 匀晶只有 α、L+α、L。全站 L+α 的青绿和 α 太近，这个模型里 L+α 换成浅黄绿。
 const ISO_FILL = { 'L+α': '#b8d67a' };
@@ -91,13 +91,6 @@ function directionColor() {
 
 function markInk() {
   return cssVar('--center') || TAG_INK;
-}
-
-function el(name, attrs, text) {
-  const node = document.createElementNS(NS, name);
-  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
-  if (text) node.textContent = text;
-  return node;
 }
 
 function xyOf(w, scale, origin) {
@@ -537,7 +530,7 @@ function primaryCandidates(model) {
 
 export async function mount(stage, side) {
   const view = createTernaryView(stage);
-  const svg = document.createElementNS(NS, 'svg');
+  const svg = el('svg');
   svg.setAttribute('class', 'stage-svg');
   svg.setAttribute('viewBox', '0 0 640 640');
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');

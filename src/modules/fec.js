@@ -1,12 +1,12 @@
 import {
-  BOUNDARIES, CEM, DIAGRAM_VIEW, ISOTHERMS, POINTS, REGIONS, T_MAX, T_MIN, analyze, applyPick, compositionChrome, E_GAMMA, FERRITE_727, FERRITE_RT, formatPercent, INSET_INK, insetCursor, insetFrame, leverPercents, overlayPolys, peritecticPanels, phaseRegion, placedLabels, plotLayout, POINT_NUDGE, microStage, regionAt, samplesBetween, snapCarbon, structureGuides, tieLine, zoomCallout,
+  BOUNDARIES, CEM, DIAGRAM_VIEW, ISOTHERMS, POINTS, REGIONS, T_MAX, T_MIN, analyze, applyPick, compositionChrome, E_GAMMA, FERRITE_727, FERRITE_RT, formatPercent, INSET_INK, insetCursor, insetFrame, leverPercents, overlayPolys, peritecticPanels, phaseRegion, placedLabels, plotFrame, plotLayout, POINT_NUDGE, microStage, regionAt, samplesBetween, snapCarbon, structureGuides, tieLine, zoomCallout,
 } from '../core/fec.js';
 import { microPanel } from './fec-micro.js';
 import { FEC_BAND, FEC_FILL } from '../core/palette.js';
 import { cssVar, onTheme, themeNow } from '../theme.js';
 import { stageTools, tool } from '../ui.js';
+import { SVG_NS, svgEl as el } from '../svg.js';
 
-const NS = 'http://www.w3.org/2000/svg';
 const LAYOUT = plotLayout(DIAGRAM_VIEW.width, 640);
 
 // 左下角空着：横轴标题下、包晶插图左边。
@@ -92,18 +92,6 @@ function narrowBoxesHit(a, b, gap) {
   return ox > gap && oy > gap;
 }
 
-function makeLayout(x0, y0, x1, y1) {
-  const toXY = (c, t) => ({
-    x: x0 + (c / CEM) * (x1 - x0),
-    y: y0 + ((T_MAX - t) / (T_MAX - T_MIN)) * (y1 - y0),
-  });
-  const toCT = (x, y) => ({
-    c: ((x - x0) / (x1 - x0)) * CEM,
-    t: T_MAX - ((y - y0) / (y1 - y0)) * (T_MAX - T_MIN),
-  });
-  return { toXY, toCT, x0, y0, x1, y1 };
-}
-
 // 窄屏字被 11px 地板抬到约 29 用户单位，768 高的视图装不下温度列和包晶插图。
 // 视图加高到舞台比例后，缩放仍由宽度决定，渲染字号不低于上一轮。
 export function narrowSpec(font, viewH, mode, w, slop = 1) {
@@ -132,7 +120,7 @@ export function narrowSpec(font, viewH, mode, w, slop = 1) {
     insetTop = Math.ceil(carbonY + 10 * k);
     insetH = insetBottom - insetTop;
   }
-  const layout = makeLayout(x0, y0, x1, y1);
+  const layout = plotFrame(x0, y0, x1, y1);
   const frame = { x: 12, y: insetTop, w: 936, h: Math.max(0, insetH) };
   const gutter = Math.ceil(narrowInkWidth('1538', font) + 10);
   const foot = Math.ceil(line + 8);
@@ -432,9 +420,9 @@ function barBlock(title, rows, colors) {
 }
 
 export async function mount(stage, side) {
-  const svg = document.createElementNS(NS, 'svg');
+  const svg = el('svg');
   svg.setAttribute('class', 'stage-svg');
-  svg.setAttribute('xmlns', NS);
+  svg.setAttribute('xmlns', SVG_NS);
   svg.setAttribute('viewBox', `0 0 ${DIAGRAM_VIEW.width} ${DIAGRAM_VIEW.height}`);
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', '铁碳相图');
@@ -487,12 +475,6 @@ export async function mount(stage, side) {
   const tempInput = side.querySelector('#temp');
   const tempOut = side.querySelector('#temp-out');
   let rangeMsg = '';
-
-  function el(name, attrs) {
-    const node = document.createElementNS(NS, name);
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-    return node;
-  }
 
   function color(name) {
     return cssVar(name) || '#141a21';

@@ -33,3 +33,13 @@
 删除：`marks.js` 的 `IDENTITY`、`launch.js` 的 `BLURBS`、`main.js` 的 `known()` 和模块数组、`shoot.mjs` 的手写清单。
 
 约束：`src/architecture.test.js` 检查每个模块有标志、粒子形态和回火色规则；人名代号只用 Gewu Serif 子集里的字，且字面量只出现在注册表里。
+
+## ADR-004 SVG 元素工厂只有一个
+
+背景：铁碳、三元、奥氏体转变各写了一个 `el(name, attrs, text)`，SVG 命名空间常量写了四遍。三份在空值和数值格式上各有出入。铁碳模块还复制了一份 core 里 `plotLayout` 的坐标换算（`makeLayout`）。
+
+决定：`src/svg.js` 导出 `SVG_NS` 和 `svgEl(name, attrs, text, digits)`。空值属性不写；`digits` 给了就把数值属性按位数写出，奥氏体转变用 2 位。铁碳的坐标换算只在 `core/fec.js` 的 `plotFrame`，`plotLayout` 在它外面加边距。
+
+删除：三份 `el`、四处命名空间字面量、`modules/fec.js` 的 `makeLayout`。
+
+约束：架构测试检查 `createElementNS` 和 SVG 命名空间只出现在 `svg.js`。

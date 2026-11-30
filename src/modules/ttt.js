@@ -3,8 +3,8 @@ import {
 } from '../core/ttt.js';
 import { cssVar, onTheme, themeNow } from '../theme.js';
 import { stageTools, tool } from '../ui.js';
+import { SVG_NS, svgEl } from '../svg.js';
 
-const NS = 'http://www.w3.org/2000/svg';
 const L_MIN = -1; // 时间轴 10⁻¹ … 10⁵ s
 const L_MAX = 5;
 const T_TOP = 800;
@@ -122,9 +122,9 @@ export async function mount(stage, side) {
   const resetBtn = tool('ttt-reset', '复位', 'reset');
   const toolsEl = stageTools(refBtn, resetBtn);
 
-  const svg = document.createElementNS(NS, 'svg');
+  const svg = svgEl('svg');
   svg.setAttribute('class', 'stage-svg');
-  svg.setAttribute('xmlns', NS);
+  svg.setAttribute('xmlns', SVG_NS);
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', '共析钢过冷奥氏体转变图');
   svg.style.touchAction = 'pan-y';
@@ -174,16 +174,8 @@ export async function mount(stage, side) {
     return themeNow() === 'dark' ? PALETTE.dark : PALETTE.light;
   }
 
-  function el(name, attrs, text) {
-    const node = document.createElementNS(NS, name);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null) continue;
-      const formatted = typeof v === 'number' && !k.startsWith('data-') ? v.toFixed(2) : String(v);
-      node.setAttribute(k, formatted);
-    }
-    if (text != null) node.textContent = text;
-    return node;
-  }
+  // 坐标统一写两位小数。
+  const el = (name, attrs, text) => svgEl(name, attrs, text, 2);
 
   let lay = null;
   function layout() {

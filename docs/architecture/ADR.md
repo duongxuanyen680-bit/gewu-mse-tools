@@ -9,3 +9,15 @@
 决定：`qa/shell-lib.mjs` 导出 `CHROME` 和 `chromeArgs()`。`CHROME_PATH` 优先，否则按平台取默认位置。所有起 Chrome 的脚本和测试都从这里取。
 
 删除：`vite.config.js` 里给 Windows 改写 `CHROME_PATH` 的副作用；`shoot.mjs` 和 `fec.seam.test.js` 里各自的路径和参数。
+
+## ADR-002 三维画面只有一个运行时
+
+背景：`scene.createView` 之外，点阵、典型结构、三元相图各自手写了一整套渲染器、相机、轨道控制、按需渲染循环、尺寸监听、截图和销毁，四份大同小异。晶面、极射投影建完视图后再删灯、改相机、开色调映射。`createView` 自己按 `data-module` 猜画面底色，渲染层反过来认识模块。释放物体树的代码有六份。
+
+决定：`src/scene.js` 的 `createView` 是唯一的三维运行时。模块只用选项描述差异：`projection`、`fov`、`near`、`far`、`position`、`target`、`frame`（自定义取景）、`background`（底色 CSS 变量）、`exposure`（开 ACES 并按明暗取曝光）、`lights`、`controls`、`settle`、`prepend`。取景依赖模块状态时调 `view.refit()`。`disposeTree(node, keep)` 是唯一的物体树释放函数，`keep` 放模块共用的几何体。
+
+行为：七个模块的本地截图对照逐像素一致。三元立体图的「复位视角」现在也把缩放复位，与其他模块一致。
+
+删除：lattice、structures、ternary 里的渲染循环和三份截图实现；`scene.js` 的 `data-module` 分支；`disposeGroup`、`emptyRoot`、`clearGroup`、`disposeObjectTree` 和两份 `clearRoot` 里的遍历；structures 里没用的 `reduced`。
+
+约束：`src/architecture.test.js` 检查只有 `scene.js` 建 `WebGLRenderer` 和引用轨道控制，`scene.js` 不读 `dataset.module`，模块里不出现材质和贴图的 `dispose`。

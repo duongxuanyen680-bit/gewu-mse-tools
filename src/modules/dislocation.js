@@ -6,7 +6,7 @@ import {
   positiveIndices, prepare, prepareFromSlipPlane, slipStateFromLine, unitCellGeometry,
 } from '../core/dislocation.js';
 import { cross, dot, len, mul, norm } from '../core/geom.js';
-import { createView, lineGeom } from '../scene.js';
+import { createView, disposeTree, lineGeom } from '../scene.js';
 import { explainIndexError, normalizeIndexText, showBars, stageTools, tool } from '../ui.js';
 import { cssVar, onTheme, themeNow } from '../theme.js';
 
@@ -422,21 +422,10 @@ export async function mount(stage, side) {
   function clearRoot() {
     if (!root) return;
     view.scene.remove(root);
-    const dumped = new Set();
-    root.traverse((obj) => {
-      if (obj.geometry && obj.geometry !== shaft && obj.geometry !== head && obj.geometry !== dotSphere) {
-        obj.geometry.dispose();
-      }
-      const mats = obj.material ? [].concat(obj.material) : [];
-      for (const mat of mats) {
-        if (dumped.has(mat)) continue;
-        dumped.add(mat);
-        if (mat.map) mat.map.dispose();
-        mat.dispose?.();
-      }
-    });
+    disposeTree(root, [shaft, head, dotSphere]);
     root = null;
   }
+
 
   function depthScale(point, boost = false) {
     if (!boost) return 1;

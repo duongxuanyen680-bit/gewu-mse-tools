@@ -22,7 +22,7 @@ import {
   upperEnd,
   zonesUpTo,
 } from '../core/stereo.js';
-import { createView, narrowScreen } from '../scene.js';
+import { createView, disposeTree, narrowScreen } from '../scene.js';
 import { explainIndexError, normalizeIndexText, showBars, stageTools, tool } from '../ui.js';
 import { onTheme, themeNow } from '../theme.js';
 
@@ -296,24 +296,6 @@ function makeSprite(text, color, stroke, selected, requestedHeight = null) {
   return sprite;
 }
 
-function clearGroup(group) {
-  const geometries = new Set();
-  const materials = new Set();
-  const textures = new Set();
-  group.traverse((object) => {
-    if (object.geometry) geometries.add(object.geometry);
-    const list = object.material ? [].concat(object.material) : [];
-    for (const material of list) {
-      materials.add(material);
-      if (material.map) textures.add(material.map);
-    }
-  });
-  group.clear();
-  for (const texture of textures) texture.dispose();
-  for (const material of materials) material.dispose();
-  for (const geometry of geometries) geometry.dispose();
-}
-
 function spherePosition(record) {
   return new THREE.Vector3(...poleShellPoint(record.hkl));
 }
@@ -396,26 +378,14 @@ export async function mount(stage, side) {
     target: [0, 0, 0],
     position: HOME.map((v) => v * dist0),
     label: '立方晶系 (001) 极射投影参考球',
+    fov: 36,
+    near: 0.05,
+    far: 100,
+    background: '--sphere',
+    exposure: { light: 1.04, dark: 1.16 },
+    controls: { enablePan: false, rotateSpeed: 0.62, zoomSpeed: 0.78, dampingFactor: 0.075 },
+    lights: stereoLights(),
   });
-  view.camera.fov = 36;
-  view.camera.near = 0.05;
-  view.camera.far = 100;
-  view.camera.updateProjectionMatrix();
-  view.controls.enablePan = false;
-  view.controls.rotateSpeed = 0.62;
-  view.controls.zoomSpeed = 0.78;
-  view.controls.dampingFactor = 0.075;
-  view.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-
-  for (const child of [...view.scene.children]) {
-    if (child.isLight) view.scene.remove(child);
-  }
-  view.scene.add(new THREE.HemisphereLight(0xffffff, 0x415064, 1.55));
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.85);
-  keyLight.position.set(5, -6, 8);
-  const fillLight = new THREE.DirectionalLight(0x9debd9, 0.72);
-  fillLight.position.set(-5, 4, 3);
-  view.scene.add(keyLight, fillLight);
 
   const sphereRoot = new THREE.Group();
   const planeRoot = new THREE.Group();
@@ -1343,8 +1313,7 @@ export async function mount(stage, side) {
   function rebuild() {
     if (!alive) return;
     const colors = palette();
-    view.renderer.toneMappingExposure = themeNow() === 'dark' ? 1.16 : 1.04;
-    for (const group of roots) clearGroup(group);
+    for (const group of roots) disposeTree(group);
     const preset = DENSITY.find((row) => row.limit === state.limit);
     const records = polesUpTo(state.limit);
     if (!records.some((record) => keyOf(record.hkl) === keyOf(state.selected))) state.selected = [1, 1, 1];
@@ -1625,7 +1594,7 @@ export async function mount(stage, side) {
       off();
       side.removeEventListener('change', onSideChange);
       observer.disconnect();
-      for (const group of roots) clearGroup(group);
+      for (const group of roots) disposeTree(group);
       view.dispose();
       badge.remove();
       legend.remove();
@@ -1636,4 +1605,13 @@ export async function mount(stage, side) {
       return view.capture(2);
     },
   };
+}
+
+function stereoLights() {
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x415064, 1.55);
+  const key = new THREE.DirectionalLight(0xffffff, 1.85);
+  key.position.set(5, -6, 8);
+  const fill = new THREE.DirectionalLight(0x9debd9, 0.72);
+  fill.position.set(-5, 4, 3);
+  return [hemi, key, fill];
 }

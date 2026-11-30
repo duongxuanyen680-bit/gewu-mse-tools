@@ -27,7 +27,7 @@ import {
   trainingPool,
 } from '../core/crystal.js';
 import { gcdAll } from '../core/geom.js';
-import { createView, lineGeom, meshArrow } from '../scene.js';
+import { createView, disposeTree, lineGeom, meshArrow } from '../scene.js';
 import { explainIndexError, normalizeIndexText, showBars, stageTools, tool } from '../ui.js';
 import { cssVar, onTheme, themeNow } from '../theme.js';
 
@@ -259,19 +259,9 @@ export async function mount(stage, side) {
     orthoSize: 3.25,
     zoom: 1.38,
     label: '晶面与晶向三维晶胞模型',
+    controls: { enablePan: false, rotateSpeed: 0.72, zoomSpeed: 0.85 },
+    lights: crystalLights(),
   });
-  view.controls.enablePan = false;
-  view.controls.rotateSpeed = 0.72;
-  view.controls.zoomSpeed = 0.85;
-  for (const child of view.scene.children) {
-    if (child.isLight) child.visible = false;
-  }
-  const hemi = new THREE.HemisphereLight(0xffffff, 0xb7c3ca, 1.55);
-  const key = new THREE.DirectionalLight(0xffffff, 2.1);
-  key.position.set(3, 4, 5);
-  const fill = new THREE.DirectionalLight(0xd8f2ed, 0.8);
-  fill.position.set(-4, -2, 3);
-  view.scene.add(hemi, key, fill);
 
   const dotGeom = new THREE.SphereGeometry(1, 18, 12);
   let root = null;
@@ -416,14 +406,7 @@ export async function mount(stage, side) {
   function clearRoot() {
     if (!root) return;
     view.scene.remove(root);
-    root.traverse((obj) => {
-      if (obj.geometry && obj.geometry !== dotGeom) obj.geometry.dispose();
-      const mats = obj.material ? [].concat(obj.material) : [];
-      for (const mat of mats) {
-        mat.map?.dispose();
-        mat.dispose?.();
-      }
-    });
+    disposeTree(root, [dotGeom]);
     root = null;
   }
 
@@ -886,4 +869,13 @@ export async function mount(stage, side) {
     },
     capture() { return view.capture(2); },
   };
+}
+
+function crystalLights() {
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xb7c3ca, 1.55);
+  const key = new THREE.DirectionalLight(0xffffff, 2.1);
+  key.position.set(3, 4, 5);
+  const fill = new THREE.DirectionalLight(0xd8f2ed, 0.8);
+  fill.position.set(-4, -2, 3);
+  return [hemi, key, fill];
 }

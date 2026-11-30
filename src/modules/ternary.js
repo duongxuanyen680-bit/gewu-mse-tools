@@ -50,9 +50,8 @@ import {
 } from '../core/ternary.js';
 import { isoButterfly, isoLiquidus, isoPath, isoSolidus, isoTies } from '../core/ternary-iso.js';
 import { svgArrowHead } from '../core/arrow.js';
-import { lineGeom, meshArrow } from '../scene.js';
+import { createView, disposeTree, lineGeom, meshArrow } from '../scene.js';
 import { stageTools, tool } from '../ui.js';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cssVar, onTheme, themeNow } from '../theme.js';
 
@@ -196,163 +195,74 @@ function paintColor(name, selected) {
 }
 
 // 原站教材图是正交相机。AB 边长 2.44、温度轴 ×2.35，这里边长是 1，按这个比例收。
-// 不改 scene.js。视线从 C 侧看过来，目标在成分三角形重心、高度 0.5。
+// 视线从 C 侧看过来，目标在成分三角形重心、高度 0.5。取景框住三角柱的几个锚点。
 function createTernaryView(container) {
-  const canvas = document.createElement('canvas');
-  canvas.className = 'view-canvas';
-  canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', '三元相图三维空间模型');
-  container.appendChild(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  const scene = new THREE.Scene();
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  // matterviz 的 0.9 / 0.8 / 0.375 把青色饱和度抬到 0.73，比原站 0.41 暗。校准到原站这三盏。
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8c5cb, 1.55));
+  const [tx, ty] = toXY([1 / 3, 1 / 3, 1 / 3]);
+  const look = [tx, ty, 0.5];
+  const home = [look[0] + 0.7 / 2.44, look[1] - 7 / 2.44, look[2] + (4.5 - 1.16) / 2.35];
+  return createView(container, {
+    label: '三元相图三维空间模型',
+    projection: 'ortho',
+    near: -8,
+    far: 40,
+    target: look,
+    position: home,
+    frame: frameTernary,
+    background: '--stage-cool',
+    exposure: { light: 1.04, dark: 1.16 },
+    lights: ternaryLights(),
+  });
+}
+
+// matterviz 的 0.9 / 0.8 / 0.375 把青色饱和度抬到 0.73，比原站 0.41 暗。校准到原站这三盏。
+function ternaryLights() {
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xb8c5cb, 1.55);
   const key = new THREE.DirectionalLight(0xffffff, 2.05);
   key.position.set(4.2, -5.2, 6.2);
-  scene.add(key);
   const fill = new THREE.DirectionalLight(0xdff3ee, 0.72);
   fill.position.set(-4.5, 2.6, 3.3);
-  scene.add(fill);
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -8, 40);
-  camera.up.set(0, 0, 1);
-  const [tx, ty] = toXY([1 / 3, 1 / 3, 1 / 3]);
-  const look = new THREE.Vector3(tx, ty, 0.5);
-  const home = look.clone().add(new THREE.Vector3(0.7 / 2.44, -7 / 2.44, (4.5 - 1.16) / 2.35));
-  camera.position.copy(home);
-  const controls = new OrbitControls(camera, canvas);
-  controls.target.copy(look);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.08;
-  controls.update();
-  const fit = (w, h) => {
-    const aspect = w / Math.max(h, 1);
-    camera.updateMatrixWorld(true);
-    const inv = camera.matrixWorldInverse;
-    const tri = Math.sqrt(3) / 2;
-    const anchors = [
-      [-0.3, tri + 0.1, 0],
-      [-0.3, tri, 1.14],
-      [1.2, tri + 0.1, 0],
-      [1.2, tri, 1.1],
-      [0.5, SPACE_BOTTOM_ANCHOR, 0],
-      [0, tri, 1.1],
-      [1, tri, 1.1],
-      [0.5, 0, 0],
-    ];
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    const v = new THREE.Vector3();
-    for (const p of anchors) {
-      v.set(p[0], p[1], p[2]).applyMatrix4(inv);
-      minX = Math.min(minX, v.x);
-      maxX = Math.max(maxX, v.x);
-      minY = Math.min(minY, v.y);
-      maxY = Math.max(maxY, v.y);
-    }
-    const cx = (minX + maxX) / 2;
-    const cy = (minY + maxY) / 2;
-    const pad = 1.08;
-    let halfH = ((maxY - minY) / 2) * pad;
-    let halfW = ((maxX - minX) / 2) * pad;
-    if (halfW / Math.max(halfH, 1e-6) < aspect) halfW = halfH * aspect;
-    else halfH = halfW / aspect;
-    camera.left = cx - halfW;
-    camera.right = cx + halfW;
-    camera.top = cy + halfH;
-    camera.bottom = cy - halfH;
-    camera.updateProjectionMatrix();
-  };
-  let alive = true;
-  let raf = 0;
-  let coast = 0;
-  let painting = false;
-  const paint = () => {
-    if (painting) return;
-    painting = true;
-    renderer.toneMappingExposure = themeNow() === 'dark' ? 1.16 : 1.04;
-    scene.background = new THREE.Color(cssVar('--stage-cool') || '#fbfcfd');
-    const moving = controls.update();
-    renderer.render(scene, camera);
-    painting = false;
-    if (moving) coast = Math.max(coast, 1);
-  };
-  const loop = () => {
-    raf = 0;
-    if (!alive) return;
-    paint();
-    if (coast > 0) {
-      coast -= 1;
-      raf = requestAnimationFrame(loop);
-    }
-  };
-  const kick = (frames = 0) => {
-    coast = Math.max(coast, frames);
-    if (!raf && alive) raf = requestAnimationFrame(loop);
-  };
-  controls.addEventListener('start', () => kick(8));
-  controls.addEventListener('change', () => {
-    if (!painting) kick(1);
-  });
-  controls.addEventListener('end', () => kick(1));
-  const resize = () => {
-    const w = container.clientWidth || 1;
-    const h = container.clientHeight || 1;
-    renderer.setSize(w, h, false);
-    fit(w, h);
-    paint();
-    if (coast > 0) kick(0);
-  };
-  const observer = new ResizeObserver(resize);
-  observer.observe(container);
-  resize();
-  return {
-    scene,
-    camera,
-    controls,
-    renderer,
-    paint,
-    kick,
-    setLabel(text) {
-      canvas.setAttribute('aria-label', text);
-    },
-    reset() {
-      camera.position.copy(home);
-      controls.target.copy(look);
-      controls.update();
-      // 取景跟相机朝向走。只复位位置会留下上一视角的正交窗口。
-      fit(container.clientWidth || 1, container.clientHeight || 1);
-      paint();
-    },
-    capture(scale = 2) {
-      const w = container.clientWidth || 800;
-      const h = container.clientHeight || 600;
-      const pr = renderer.getPixelRatio();
-      renderer.setPixelRatio(1);
-      renderer.setSize(Math.round(w * scale), Math.round(h * scale), false);
-      fit(w, h);
-      paint();
-      const out = document.createElement('canvas');
-      out.width = renderer.domElement.width;
-      out.height = renderer.domElement.height;
-      out.getContext('2d').drawImage(renderer.domElement, 0, 0);
-      renderer.setPixelRatio(pr);
-      resize();
-      return out;
-    },
-    dispose() {
-      alive = false;
-      if (raf) cancelAnimationFrame(raf);
-      observer.disconnect();
-      controls.dispose();
-      renderer.dispose();
-      canvas.remove();
-    },
-  };
+  return [hemi, key, fill];
+}
+
+function frameTernary(camera, w, h) {
+  const aspect = w / Math.max(h, 1);
+  camera.updateMatrixWorld(true);
+  const inv = camera.matrixWorldInverse;
+  const tri = Math.sqrt(3) / 2;
+  const anchors = [
+    [-0.3, tri + 0.1, 0],
+    [-0.3, tri, 1.14],
+    [1.2, tri + 0.1, 0],
+    [1.2, tri, 1.1],
+    [0.5, SPACE_BOTTOM_ANCHOR, 0],
+    [0, tri, 1.1],
+    [1, tri, 1.1],
+    [0.5, 0, 0],
+  ];
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  const v = new THREE.Vector3();
+  for (const p of anchors) {
+    v.set(p[0], p[1], p[2]).applyMatrix4(inv);
+    minX = Math.min(minX, v.x);
+    maxX = Math.max(maxX, v.x);
+    minY = Math.min(minY, v.y);
+    maxY = Math.max(maxY, v.y);
+  }
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  const pad = 1.08;
+  let halfH = ((maxY - minY) / 2) * pad;
+  let halfW = ((maxX - minX) / 2) * pad;
+  if (halfW / Math.max(halfH, 1e-6) < aspect) halfW = halfH * aspect;
+  else halfH = halfW / aspect;
+  camera.left = cx - halfW;
+  camera.right = cx + halfW;
+  camera.top = cy + halfH;
+  camera.bottom = cy - halfH;
+  camera.updateProjectionMatrix();
 }
 
 function clearPlaneLabel(poly, x, y, z, text, model, camera, viewW, viewH) {
@@ -785,27 +695,13 @@ export async function mount(stage, side) {
     modelPick.appendChild(opt);
   }
 
-  function disposeObjectTree(node) {
-    const dumped = new Set();
-    node.traverse((obj) => {
-      if (obj.geometry) obj.geometry.dispose();
-      const mats = obj.material ? [].concat(obj.material) : [];
-      for (const mat of mats) {
-        if (dumped.has(mat)) continue;
-        dumped.add(mat);
-        if (mat.map) mat.map.dispose();
-        mat.dispose?.();
-      }
-    });
-  }
-
   function clearRoot() {
     state.dragHandles = [];
     state.dragHalo = null;
     state.isoDynGroup = null;
     if (!root) return;
     view.scene.remove(root);
-    disposeObjectTree(root);
+    disposeTree(root);
     root = null;
   }
 
@@ -1376,7 +1272,7 @@ export async function mount(stage, side) {
     if (!group) return;
     while (group.children.length) {
       const child = group.children.pop();
-      disposeObjectTree(child);
+      disposeTree(child);
     }
     const w = alloyW();
     if (!w) return;

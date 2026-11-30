@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { cartesian } from '../core/geom.js';
 import {
   CATALOG,
@@ -12,7 +11,7 @@ import {
   realize,
   stickBonds,
 } from '../core/structures.js';
-import { meshArrow, textSprite } from '../scene.js';
+import { createView, disposeTree, meshArrow, textSprite } from '../scene.js';
 import { cssVar, onTheme } from '../theme.js';
 import { stageTools, tool } from '../ui.js';
 
@@ -158,45 +157,29 @@ export function sceneOf(id, n) {
 }
 
 export async function mount(stage, side) {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const canvas = document.createElement('canvas');
-  canvas.className = 'view-canvas';
-  canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', '典型晶体结构三维模型');
-  stage.appendChild(canvas);
-
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-
-  const scene = new THREE.Scene();
-  let cameraFrustum = 3.4;
-  let appliedFrustum = 3.4;
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 100);
-  camera.up.set(0, 0, 1);
-  camera.position.set(5.1, -6.2, 2.6);
-
-  const controls = new OrbitControls(camera, canvas);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.08;
-  controls.rotateSpeed = 0.68;
-  controls.zoomSpeed = 0.82;
-  controls.target.set(0, 0, 0);
-  controls.update();
-
+  let frustum = 3.4;
+  const view = createView(stage, {
+    label: '典型晶体结构三维模型',
+    projection: 'ortho',
+    target: [0, 0, 0],
+    position: [5.1, -6.2, 2.6],
+    // 正交取景高度随结构外接球变，见 resetCamera。
+    frame: (cam, w, h) => {
+      const aspect = w / Math.max(h, 1);
+      cam.left = (-frustum * aspect) / 2;
+      cam.right = (frustum * aspect) / 2;
+      cam.top = frustum / 2;
+      cam.bottom = -frustum / 2;
+      cam.updateProjectionMatrix();
+    },
+    background: '--stage-cool',
+    exposure: { light: 1.08, dark: 1.18 },
+    lights: structureLights(),
+    controls: { rotateSpeed: 0.68, zoomSpeed: 0.82 },
+  });
+  const { scene, camera, controls, canvas, paint, kick } = view;
   const root = new THREE.Group();
   scene.add(root);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xb7c3ca, 1.55));
-  const key = new THREE.DirectionalLight(0xffffff, 2.0);
-  key.position.set(4, -5, 7);
-  scene.add(key);
-  const fill = new THREE.DirectionalLight(0xdff4ee, 0.75);
-  fill.position.set(-5, 3, 4);
-  scene.add(fill);
-  const rim = new THREE.DirectionalLight(0xeaf7ff, 0.85);
-  rim.position.set(-3, 5, -2);
-  scene.add(rim);
 
   const badge = document.createElement('div');
   badge.className = 'plate';
@@ -252,37 +235,11 @@ export async function mount(stage, side) {
   const state = { id: 'diamond', kind: 'atomic', n: 1, bonds: true, scale: 1, picked: null };
   let atomMeshes = [];
   let lastRadius = 3.4;
-  let alive = true;
-  let raf = 0;
-  let coast = 0;
-  let auto = false;
-  let painting = false;
-
-  function applyBackground() {
-    scene.background = new THREE.Color(cssVar('--stage-cool') || '#fbfcfd');
-    renderer.toneMappingExposure = document.documentElement.dataset.theme === 'dark' ? 1.18 : 1.08;
-  }
-
-  function project(aspect, height) {
-    camera.left = (-height * aspect) / 2;
-    camera.right = (height * aspect) / 2;
-    camera.top = height / 2;
-    camera.bottom = -height / 2;
-    camera.updateProjectionMatrix();
-  }
-
-  function applyProjection() {
-    appliedFrustum = cameraFrustum;
-    const w = stage.clientWidth || 1;
-    const h = stage.clientHeight || 1;
-    project(w / Math.max(h, 1), appliedFrustum);
-    renderer.setSize(w, h, false);
-  }
 
   function resetCamera(radius) {
     lastRadius = radius;
-    cameraFrustum = frustumOf(radius);
-    applyProjection();
+    frustum = frustumOf(radius);
+    view.refit();
     const distance = Math.max(8, radius * 5);
     camera.up.set(0, 0, 1);
     camera.zoom = 1;
@@ -293,48 +250,7 @@ export async function mount(stage, side) {
     controls.update();
   }
 
-  const paint = () => {
-    if (painting) return;
-    painting = true;
-    const moving = controls.update();
-    renderer.render(scene, camera);
-    painting = false;
-    if (moving) coast = Math.max(coast, 1);
-  };
 
-  const loop = () => {
-    raf = 0;
-    if (!alive) return;
-    paint();
-    if (auto || coast > 0) {
-      if (coast > 0) coast -= 1;
-      raf = requestAnimationFrame(loop);
-    }
-  };
-
-  const kick = (frames = 0) => {
-    coast = Math.max(coast, frames);
-    if (!raf && alive) raf = requestAnimationFrame(loop);
-  };
-
-  controls.addEventListener('start', () => kick(8));
-  controls.addEventListener('change', () => { if (!painting) kick(1); });
-  controls.addEventListener('end', () => kick(1));
-
-  function emptyRoot() {
-    const dumped = new Set();
-    root.traverse((obj) => {
-      if (obj.geometry) obj.geometry.dispose();
-      const mats = obj.material ? [].concat(obj.material) : [];
-      for (const mat of mats) {
-        if (dumped.has(mat)) continue;
-        dumped.add(mat);
-        mat.map?.dispose();
-        mat.dispose?.();
-      }
-    });
-    root.clear();
-  }
 
   function paintChrome(entry, atoms) {
     for (const button of side.querySelectorAll('#kind button')) {
@@ -414,8 +330,7 @@ export async function mount(stage, side) {
     const entry = entryOf(state.id);
     if (entry.repeatable === false) state.n = 1;
     const built = sceneOf(state.id, state.n);
-    emptyRoot();
-    applyBackground();
+    disposeTree(root);
     if (built.corners) {
       const positions = [];
       for (const [a, b] of CELL_EDGES) {
@@ -583,57 +498,36 @@ export async function mount(stage, side) {
     paint();
   });
   spin.addEventListener('click', () => {
-    auto = spin.getAttribute('aria-pressed') !== 'true';
+    const auto = spin.getAttribute('aria-pressed') !== 'true';
     spin.setAttribute('aria-pressed', String(auto));
     spin.setAttribute('aria-label', auto ? '停止旋转' : '开始旋转');
     spin.title = auto ? '停止旋转' : '开始旋转';
-    controls.autoRotate = auto;
-    controls.autoRotateSpeed = 1.2;
-    if (auto) kick();
+    view.setAutoRotate(auto);
   });
 
-  const resize = () => {
-    applyProjection();
-    paint();
-  };
-  const observer = new ResizeObserver(resize);
-  observer.observe(stage);
   const offTheme = onTheme(() => draw(false));
   draw(true);
-  resize();
 
   return {
     destroy() {
-      alive = false;
-      if (raf) cancelAnimationFrame(raf);
       offTheme();
-      observer.disconnect();
-      emptyRoot();
-      controls.dispose();
-      renderer.dispose();
-      canvas.remove();
+      view.dispose();
       badge.remove();
       legend.remove();
       tools.remove();
       side.replaceChildren();
     },
-    capture(scale = 2) {
-      const w = stage.clientWidth || 800;
-      const h = stage.clientHeight || 600;
-      const pr = renderer.getPixelRatio();
-      renderer.setPixelRatio(1);
-      renderer.setSize(Math.round(w * scale), Math.round(h * scale), false);
-      project(w / Math.max(h, 1), appliedFrustum);
-      renderer.render(scene, camera);
-      const out = document.createElement('canvas');
-      out.width = renderer.domElement.width;
-      out.height = renderer.domElement.height;
-      out.getContext('2d').drawImage(renderer.domElement, 0, 0);
-      renderer.setPixelRatio(pr);
-      renderer.setSize(w, h, false);
-      project(w / Math.max(h, 1), appliedFrustum);
-      paint();
-      return out;
-    },
+    capture: (scale = 2) => view.capture(scale),
   };
+}
+
+function structureLights() {
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xb7c3ca, 1.55);
+  const key = new THREE.DirectionalLight(0xffffff, 2.0);
+  key.position.set(4, -5, 7);
+  const fill = new THREE.DirectionalLight(0xdff4ee, 0.75);
+  fill.position.set(-5, 3, 4);
+  const rim = new THREE.DirectionalLight(0xeaf7ff, 0.85);
+  rim.position.set(-3, 5, -2);
+  return [hemi, key, fill, rim];
 }

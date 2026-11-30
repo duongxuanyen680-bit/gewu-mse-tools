@@ -13,7 +13,7 @@ npm run preview
 npm run qa
 ```
 
-`npm test` 跑 `src/core` 里的纯函数。`npm run qa` 用本机 Chrome 把七个模块的亮色和暗色画面存到 `qa/`。三元相图的分模型截图用 `node qa/shoot-ternary.mjs`。
+`npm test` 跑 `src/core` 里的纯函数。`npm run qa` 用本机 Chrome 把七个模块的亮色和暗色画面存到 `qa/`。
 
 空哈希或无法识别的哈希会打开晶面与晶向。左右方向键切换模块，输入框聚焦时不切换。明暗第一次跟随系统，之后记在 `lattice-bench-theme`。导出的 PNG 为两倍分辨率，带「材格志」水印。
 

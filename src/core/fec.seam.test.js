@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CHROME, chromeArgs } from '../../qa/shell-lib.mjs';
 
 const PORT = 5196;
 let server;
@@ -33,8 +34,8 @@ beforeAll(async () => {
   });
   await waitForPort();
   browser = await chromium.launch({
-    executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
-    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    executablePath: CHROME,
+    args: chromeArgs({ webgl: false }),
   });
 }, 40000);
 

@@ -1,0 +1,11 @@
+# 架构决策记录
+
+每条决策写清背景、选择和被删掉的东西。新代码按这里的约定写；要推翻一条，先在这里改。
+
+## ADR-001 本机 Chrome 只有一个出处
+
+背景：`verify.mjs` 引用的 `qa/shell-lib.mjs` 不在仓库里，`npm run verify` 和 `npm run check` 起不来。Chrome 路径和启动参数另外在 `qa/shoot.mjs`、`src/core/fec.seam.test.js`、`vite.config.js` 各写一份。
+
+决定：`qa/shell-lib.mjs` 导出 `CHROME` 和 `chromeArgs()`。`CHROME_PATH` 优先，否则按平台取默认位置。所有起 Chrome 的脚本和测试都从这里取。
+
+删除：`vite.config.js` 里给 Windows 改写 `CHROME_PATH` 的副作用；`shoot.mjs` 和 `fec.seam.test.js` 里各自的路径和参数。

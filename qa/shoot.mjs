@@ -2,6 +2,7 @@ import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { CHROME, chromeArgs } from './shell-lib.mjs';
 
 const only = process.argv.slice(2);
 const shots = [
@@ -25,9 +26,9 @@ await server.listen();
 const base = 'http://127.0.0.1:5199/';
 
 const browser = await chromium.launch({
-  executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
+  executablePath: CHROME,
   headless: true,
-  args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  args: chromeArgs(),
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const problems = [];

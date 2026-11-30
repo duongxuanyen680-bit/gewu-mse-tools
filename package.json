@@ -8,7 +8,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "eslint .",
-    "audit": "vitest run src/core/ternary-audit.test.js",
+    "audit": "vitest run --mode audit src/core/ternary-audit.test.js src/core/ternary-limited.test.js",
     "qa": "node qa/shoot.mjs",
     "verify": "node qa/verify/verify.mjs",
     "check": "eslint . && npm test -s -- --reporter=dot && vite build --logLevel error && node qa/verify/verify.mjs",

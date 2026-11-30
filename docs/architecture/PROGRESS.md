@@ -21,3 +21,4 @@
 | 8 | `ui.js` 拆出 `notation.js`，删去无调用的 `exportPng` | 完成 |
 | 9 | 模块生命周期契约写明；运行时样式表并入 `styles.css` | 完成 |
 | 10 | 明暗存储键导出为 `THEME_KEY` 并与首帧脚本对齐检查；README 站名改正 | 完成 |
+| 11 | 长审计改为 `--mode audit` 显式开启，`npm run audit` 补上有限互溶全量审计 | 完成 |

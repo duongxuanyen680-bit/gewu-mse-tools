@@ -33,9 +33,8 @@ it('G4 快照单元：只许删除旧成分，不许等量替换成新成分', (
   expect(newCompositions(['19/31/50'], ['17/35/48'])).toEqual(['19/31/50']);
 });
 
-// package.json changes only the audit line. npm's lifecycle distinguishes the
-// fast default unit suite from npm run audit; no tests are skipped or marked todo.
-if (process.env.npm_lifecycle_event !== 'test') {
+// 全量审计只在 npm run audit（vitest --mode audit）里跑；npm test 只跑上面的快速单元。
+if (import.meta.env.MODE === 'audit') {
   let results;
   beforeAll(() => { results = auditAll(); }, 1_200_000);
   describe('G4 共晶模型按 code 的只减基线', () => {

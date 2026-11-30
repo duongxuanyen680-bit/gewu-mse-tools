@@ -16,9 +16,11 @@ npm run dev                    # 本地开发，浏览器打开终端里给出�
 
 ## 3. 上线前必须过的检查
 ```
-npm test                       # 单元测试，当前 291/291 全过
+npm run lint                   # 分层约束、未定义标识符、无用导入
+npm test                       # 单元测试和架构约束（docs/architecture/ADR.md）
+npm run audit                  # 三元相图全量审计，几分钟
 npx playwright install chromium   # 第一次跑截图对照前装浏览器
-npm run verify                 # 截图对照，当前 43/43 全过
+npm run verify                 # 截图对照
 ```
 注意：截图对照要用的基准图片不在精简包里，跑 verify 前要向用户要完整版源码包。没有基准图片时，至少要保证 `npm test` 和 `npm run build` 都能通过。
 

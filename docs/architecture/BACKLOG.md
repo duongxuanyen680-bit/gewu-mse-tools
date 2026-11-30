@@ -16,3 +16,8 @@
 | P2 | 调色板 | `core/palette.js` 的 `PHASE` 与 `PHASE_ADJACENT` 只被 `arrow.test.js` 读；三元模块用 `core/ternary.js` 自己的相色。删掉需要删一条旧断言，按维护规矩不能自行删 | 待确认 |
 | T9 | 设计系统 | JS 在 `cssVar` 后抄写回退色，部分抄错 | 完成 |
 | T10 | 模块契约 | 模块 destroy 与壳层重复清理 DOM；两个模块运行时注入样式表 | 完成 |
+| T11 | 测试 | 长审计按 npm 脚本名跳过；有限互溶全量审计没有任何脚本会跑 | 完成 |
+| P3 | 测试 | `npm run verify` 没有奥氏体转变的截图。加截图要在维护者本机重拍基准，按维护规矩在确认合并后统一做 | 待确认 |
+| P4 | 调试钩子 | `stage.__crystal`（暴露识图答案）、`window.__labelStrategy`、`window.__dislocationLabels` 在仓库里没有读者，可能是外部审计工具在用。确认没有外部调用方后删除 | 待确认 |
+| P5 | 三元 core | 模型温度参数与缓存是 `core/ternary.js`、`core/ternary-iso.js` 的模块级可变状态（`setModelTemps`、`setIsoMelt`）。改成显式传参是三元几何的大改，维护规矩要求先确认 | 待确认 |
+| P6 | 三元 core | `core/ternary.js` 4300 行、`modules/ternary.js` 3100 行。按标注布局、冷却、截面拆文件可以提高可读性，但属于三元几何改动，需确认 | 待确认 |

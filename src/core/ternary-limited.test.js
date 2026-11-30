@@ -278,7 +278,8 @@ describe('固态有限互溶三元共晶重做验收', () => {
     expect(fails).toEqual([]);
   }, 30_000);
 
-  if (process.env.npm_lifecycle_event !== 'test') {
+  // 全量审计只在 npm run audit（vitest --mode audit）里跑。
+  if (import.meta.env.MODE === 'audit') {
     it('5151 点全量审计零失败', () => {
       const res = auditModel(model);
       const fails = res.issues.filter((item) => item.severity !== 'info');

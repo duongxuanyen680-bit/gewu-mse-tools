@@ -101,3 +101,11 @@
 背景：明暗偏好存在用户浏览器的 `lattice-bench-theme` 里。`index.html` 首帧前的内联脚本和 `theme.js` 各写一遍这个键，内联脚本不能 import。
 
 决定：键名不改（改了会丢掉所有用户记住的明暗）。`theme.js` 导出 `THEME_KEY`；架构测试检查 `index.html` 的内联脚本读的是同一个键。README 里写错的水印字（「材格志」）改成代码实际写的「格物」。
+
+## ADR-011 长审计显式开启
+
+背景：两个测试文件按 `process.env.npm_lifecycle_event` 是不是 `test` 决定跑不跑 5151 点长审计，测试行为取决于 npm 脚本的名字。`npm run audit` 只带了 `ternary-audit.test.js`，有限互溶模型的 5151 点审计在 `npm test`、`npm run audit` 下都不跑，只有直接敲 `npx vitest` 才跑到。
+
+决定：长审计只在 `vitest --mode audit` 下跑，测试里读 `import.meta.env.MODE`。`npm run audit` 带上这两个文件。`--mode` 不靠 shell 环境变量写法，Windows 上同样可用。
+
+约束：架构测试检查测试文件不再读 `npm_lifecycle_event`。

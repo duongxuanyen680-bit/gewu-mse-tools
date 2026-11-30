@@ -6,7 +6,7 @@
 
 ## 命令
 
-`npm test` 通过。16 个测试文件，241 个测试（含二元边补窄区回归 2 个）。`ternary-audit.unit.test.js` 18 个，`ternary-audit.test.js` 在 `npm test` 下 4 个。`npm_lifecycle_event === 'test'` 时不跑 5151 点的长审计，那一组在 `npm run audit`。
+`npm test` 通过。16 个测试文件，241 个测试（含二元边补窄区回归 2 个）。`ternary-audit.unit.test.js` 18 个，`ternary-audit.test.js` 在 `npm test` 下 4 个。5151 点的长审计只在 `npm run audit`（`vitest --mode audit`）里跑，`npm test` 不跑。
 
 `npm run audit` 通过。1 个测试文件，16 个测试。耗时 157.99 秒。没有打印「更新基线提示」。
 

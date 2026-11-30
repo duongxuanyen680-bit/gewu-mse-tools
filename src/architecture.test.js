@@ -86,4 +86,17 @@ describe('架构约束', () => {
   it('ADR-010 首帧前的明暗脚本和 theme.js 读同一个存储键', () => {
     expect(read('index.html')).toContain(`localStorage.getItem('${THEME_KEY}')`);
   });
+
+  it('ADR-011 测试不按 npm 脚本名决定跑什么', () => {
+    const tests = [];
+    const walk = (dir) => {
+      for (const name of readdirSync(dir)) {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) walk(path);
+        else if (name.endsWith('.test.js')) tests.push(relative(ROOT, path));
+      }
+    };
+    walk(join(ROOT, 'src'));
+    expect(tests.filter((file) => file !== 'src/architecture.test.js' && read(file).includes('npm_lifecycle_event'))).toEqual([]);
+  });
 });

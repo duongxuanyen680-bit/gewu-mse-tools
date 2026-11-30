@@ -136,4 +136,21 @@ describe('架构约束', () => {
     }
     expect(unused).toEqual([]);
   });
+
+  it('ADR-013 styles.css 里的类和变量都有读者', () => {
+    const css = read('src/styles.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const code = sources().map(read).join('\n') + read('index.html');
+    const used = (name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(code)
+      // 按前缀拼出来的类名或变量名，如 lat-swatch-\${kind}、--atom-\${el}、--h\${i}。
+      || name.split('-').some((_, i, parts) => i > 0 && code.includes(`${parts.slice(0, i).join('-')}-\${`))
+      || code.includes(`${name.replace(/\d+$/, '')}\${`);
+    const selectors = css.replace(/\{[^{}]*\}/g, '{}');
+    const classes = [...new Set([...selectors.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]))];
+    expect(classes.filter((name) => !used(name))).toEqual([]);
+    // 设计文档登记过、暂时没有图元素用的色：见 BACKLOG P7。
+    const registered = ['--ray', '--motion'];
+    const vars = [...new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]))];
+    const read_ = (name) => css.includes(`var(${name})`) || css.includes(`var(${name},`) || used(name);
+    expect(vars.filter((name) => !registered.includes(name) && !read_(name))).toEqual([]);
+  });
 });

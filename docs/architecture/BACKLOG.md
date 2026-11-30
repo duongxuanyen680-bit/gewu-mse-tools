@@ -21,3 +21,4 @@
 | P4 | 调试钩子 | `stage.__crystal`（暴露识图答案）、`window.__labelStrategy`、`window.__dislocationLabels` 在仓库里没有读者，可能是外部审计工具在用。确认没有外部调用方后删除 | 待确认 |
 | P5 | 三元 core | 模型温度参数与缓存是 `core/ternary.js`、`core/ternary-iso.js` 的模块级可变状态（`setModelTemps`、`setIsoMelt`）。改成显式传参是三元几何的大改，维护规矩要求先确认 | 待确认 |
 | P6 | 三元 core | `core/ternary.js` 4300 行、`modules/ternary.js` 3100 行。按标注布局、冷却、截面拆文件可以提高可读性，但属于三元几何改动，需确认 | 待确认 |
+| P7 | 设计系统 | `--ray`（ray-rose）、`--motion`（motion-blue）在 DESIGN.md 登记，图上没有元素用。删掉要改设计文档和调色快照，需设计决定 | 待确认 |

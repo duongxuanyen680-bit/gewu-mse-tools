@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { MODULES } from './main.js';
+import { MODULES } from './registry.js';
 import { launchView } from './launch.js';
 import { COUNT, shape } from './launch-cloud.js';
 import { drawable, markSvg } from './marks.js';

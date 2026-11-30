@@ -135,17 +135,6 @@ const SIZE = {
   detail: { lg: true, w1: 1.1, w2: 0.6, wh: 0.4 },
 };
 
-export const IDENTITY = {
-  crystal: { name: '米勒', term: '米勒指数' },
-  stereo: { name: '吴氏', term: '吴氏网' },
-  'fe-c': { name: '奥氏', term: '奥氏体' },
-  structures: { name: '鲍林', term: '鲍林规则' },
-  lattice: { name: '布拉维', term: '布拉维点阵' },
-  dislocation: { name: '柏氏', term: '柏氏矢量' },
-  ternary: { name: '吉布斯', term: '吉布斯三角形' },
-  ttt: { name: '贝氏', term: '贝氏体' },
-};
-
 export function markSvg(id, className = 'glyph', size = 'sm') {
   let body = PATHS[id](SIZE[size]);
   if (size === 'lg') {

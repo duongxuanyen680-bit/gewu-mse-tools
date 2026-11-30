@@ -2,6 +2,9 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { MODULES, NAV } from './registry.js';
+import { markSvg } from './marks.js';
+import { shape } from './launch-cloud.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 
@@ -38,5 +41,28 @@ describe('架构约束', () => {
   it('ADR-001 本机 Chrome 的路径只在 qa/shell-lib.mjs', () => {
     const files = [...sources(), 'qa/shoot.mjs', 'qa/verify/verify.mjs', 'src/core/fec.seam.test.js', 'vite.config.js'];
     expect(files.filter((file) => /CHROME_PATH|google-chrome|chrome\.exe/.test(read(file)))).toEqual([]);
+  });
+
+  it('ADR-003 每个注册的模块都有标志、粒子形态和配色', () => {
+    const css = read('src/styles.css');
+    for (const { hash } of NAV) {
+      expect(() => markSvg(hash), hash).not.toThrow();
+      // 第一个模块用 :root 上的 --heat 缺省值。
+      if (hash === MODULES[0].hash) continue;
+      expect(css, hash).toMatch(new RegExp(`html\\[data-module="${hash}"\\][^{]*\\{[^}]*--heat:`));
+    }
+    for (const { hash } of MODULES) expect(shape(hash).length, hash).toBeGreaterThan(0);
+  });
+
+  it('ADR-003 人名代号只用 Gewu Serif 子集里的字，且只写在注册表里', () => {
+    const subset = new Set('格物米勒吴氏奥氏鲍林布拉维柏氏吉布斯贝氏');
+    for (const { persona } of MODULES) {
+      for (const ch of persona) expect(subset.has(ch), persona).toBe(true);
+    }
+    const names = MODULES.map((mod) => mod.persona);
+    const elsewhere = sources()
+      .filter((file) => file !== 'src/registry.js')
+      .filter((file) => names.some((name) => read(file).includes(`'${name}'`)));
+    expect(elsewhere).toEqual([]);
   });
 });

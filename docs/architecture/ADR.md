@@ -21,3 +21,15 @@
 删除：lattice、structures、ternary 里的渲染循环和三份截图实现；`scene.js` 的 `data-module` 分支；`disposeGroup`、`emptyRoot`、`clearGroup`、`disposeObjectTree` 和两份 `clearRoot` 里的遍历；structures 里没用的 `reduced`。
 
 约束：`src/architecture.test.js` 检查只有 `scene.js` 建 `WebGLRenderer` 和引用轨道控制，`scene.js` 不读 `dataset.module`，模块里不出现材质和贴图的 `dispose`。
+
+## ADR-003 模块注册表
+
+背景：一个模块的身份分在三处：`main.js` 写名字和载入函数，`marks.js` 的 `IDENTITY` 写人名代号和术语，`launch.js` 的 `BLURBS` 写简介（页面上没有读者，只有一条测试查它存在）。`qa/shoot.mjs` 另抄一份模块清单，漏了奥氏体转变。
+
+决定：`src/registry.js` 的 `MODULES` 是教学模块的唯一清单，每项含 `hash`、`name`、`persona`、`term`、`blurb`、`load`。`NAV` 在末尾加更新日志。`navEntry(hash)` 按地址查。壳层、启动页、侧栏铭牌、截图脚本都从这里读。
+
+不归进注册表的：标志图形（`marks.js`）、粒子形态（`launch-cloud.js`）、模块色和回火色（`styles.css`）。它们是美术，按 `hash` 对应；架构测试保证每个注册的模块都有。
+
+删除：`marks.js` 的 `IDENTITY`、`launch.js` 的 `BLURBS`、`main.js` 的 `known()` 和模块数组、`shoot.mjs` 的手写清单。
+
+约束：`src/architecture.test.js` 检查每个模块有标志、粒子形态和回火色规则；人名代号只用 Gewu Serif 子集里的字，且字面量只出现在注册表里。

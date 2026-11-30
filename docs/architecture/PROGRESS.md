@@ -13,3 +13,4 @@
 | --- | --- | --- |
 | 1 | Chrome 出处归一，修复 `npm run verify` | 完成 |
 | 2 | 三维运行时归一：`createView` 吸收三份手写实现，`disposeTree` 吸收六份释放代码，加架构约束测试 | 完成 |
+| 3 | 模块注册表 `src/registry.js`，删去 IDENTITY、BLURBS 和截图脚本里的清单 | 完成 |

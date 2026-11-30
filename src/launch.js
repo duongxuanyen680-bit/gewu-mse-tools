@@ -1,20 +1,9 @@
-import { IDENTITY, markSvg } from './marks.js';
+import { markSvg } from './marks.js';
 import { cloud } from './launch-cloud.js';
 import { onTheme } from './theme.js';
 
 const G = 124;
 const BAR = '̄';
-
-export const BLURBS = {
-  crystal: '输入米勒指数，在立方与六方晶胞中绘出晶面和晶向，并以识图训练自测。',
-  stereo: '(001) 标准极射投影。在参考球与投影面上观察极点、晶带、夹角和 FCC 滑移系。',
-  'fe-c': '选定含碳量，从液相冷至室温，核对各相区杠杆与室温平衡组织。',
-  structures: '典型共价与离子晶体结构，旋转晶胞观察空间点阵、配位多面体与近邻键合。',
-  lattice: 'BCC、FCC 与 HCP 点阵，独立切换阵点、八面体/四面体间隙与密排面方向。',
-  dislocation: '两条位错交割，拖动进度观察台阶属于扭折还是割阶及其滑移阻力。',
-  ternary: '三元共晶与三元匀晶相图，同步对照立体模型、等温截面、垂直截面与液相面投影。',
-  ttt: '共析钢等温转变（TTT）与连续冷却转变（CCT）图，观察保温与冷速对室温组织的影响。',
-};
 
 // 六方点阵：g = h·a1* + k·a2*，两基矢夹 60°。
 function at(h, k) {
@@ -65,7 +54,7 @@ export function launchView(modules) {
     <nav class="launch-index" aria-label="模块目录">
       <ol>${list.map((s, i) => `<li style="--i:${i}"><a class="spot" href="#${s.mod.hash}" data-hash="${s.mod.hash}" style="--heat:var(--h${i + 1})">
         ${markSvg(s.mod.hash, 'glyph row-mark')}
-        <span class="row-id">${IDENTITY[s.mod.hash]?.name || ''}</span>
+        <span class="row-id">${s.mod.persona || ''}</span>
         <span class="row-name">${s.mod.name}</span>${ARROW}</a></li>`).join('')}</ol>
     </nav>`;
 
@@ -129,10 +118,9 @@ export function launchView(modules) {
     pickBox.classList.remove('swap');
     void pickBox.offsetWidth;
     pickBox.classList.add('swap');
-    const idInfo = IDENTITY[current];
     const pickId = el.querySelector('.pick-id');
-    pickId.textContent = idInfo?.name || '';
-    if (idInfo?.term) pickId.title = `取自${idInfo.term}`;
+    pickId.textContent = s.mod.persona || '';
+    if (s.mod.term) pickId.title = `取自${s.mod.term}`;
     else pickId.removeAttribute('title');
     el.querySelector('.pick-name').textContent = s.mod.name;
     cta.href = `#${current}`;

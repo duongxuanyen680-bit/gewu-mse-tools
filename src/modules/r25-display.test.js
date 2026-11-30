@@ -15,7 +15,7 @@ import { HCP_CLOSE_PACKED, hcpDirectionText } from './lattice.js';
 import { compact } from './stereo.js';
 import { showGroup } from './structures.js';
 import { sectionProblems } from './ternary.js';
-import { showBars } from '../ui.js';
+import { showBars } from '../notation.js';
 
 function lin(channel) {
   const c = channel / 255;

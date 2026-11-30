@@ -23,7 +23,8 @@ import {
   zonesUpTo,
 } from '../core/stereo.js';
 import { createView, disposeTree, narrowScreen } from '../scene.js';
-import { explainIndexError, normalizeIndexText, showBars, stageTools, tool } from '../ui.js';
+import { explainIndexError, normalizeIndexText, showBars } from '../notation.js';
+import { stageTools, tool } from '../ui.js';
 import { onTheme, themeNow } from '../theme.js';
 
 const HOME = norm(CAMERA_HOME);

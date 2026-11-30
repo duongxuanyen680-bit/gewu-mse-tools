@@ -77,3 +77,11 @@
 删除：33 处回退色、晶面坐标轴的亮暗色对、只为回退而算的 `dark` 局部量。
 
 约束：架构测试检查 `cssVar(…) || '#…'` 和 `cssVar(…) || (…)` 不再出现。
+
+## ADR-008 ui.js 只管画面工具按钮；指数记号单独成块
+
+背景：`ui.js` 同时放画面右上角的工具按钮、指数输入的归一与报错、上横线换字，还有一个没人调用、靠查 `#export` 去点顶栏按钮的 `exportPng`。
+
+决定：`src/ui.js` 只留 `tool` 和 `stageTools`。`src/notation.js` 放 `showBars`、`normalizeIndexText`、`explainIndexError`。
+
+删除：`exportPng`。

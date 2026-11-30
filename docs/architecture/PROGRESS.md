@@ -18,3 +18,4 @@
 | 5 | 颜色解析与混色归一 `core/color.js`；铁碳调色板归 `core/palette.js`；删去无读者的调色数据 | 完成 |
 | 6 | ESLint 分层约束进 `npm run check` 和 CI；清掉 lint 查出的死代码 | 完成 |
 | 7 | 去掉 JS 里 33 处设计变量回退色 | 完成 |
+| 8 | `ui.js` 拆出 `notation.js`，删去无调用的 `exportPng` | 完成 |

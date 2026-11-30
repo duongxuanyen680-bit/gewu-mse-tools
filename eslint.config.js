@@ -44,7 +44,7 @@ export default [
     },
   },
   {
-    files: ['src/scene.js', 'src/svg.js', 'src/theme.js', 'src/ui.js', 'src/export.js', 'src/marks.js'],
+    files: ['src/scene.js', 'src/svg.js', 'src/theme.js', 'src/ui.js', 'src/notation.js', 'src/export.js', 'src/marks.js'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [
         { group: ['./modules/*', './main.js', './registry.js', './launch.js'], message: '公共基础不认识具体模块和壳层。' },

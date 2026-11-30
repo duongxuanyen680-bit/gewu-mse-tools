@@ -8,7 +8,8 @@ import {
 import { cross, dot, len, mul, norm } from '../core/geom.js';
 import { mixColor } from '../core/color.js';
 import { createView, disposeTree, lineGeom } from '../scene.js';
-import { explainIndexError, normalizeIndexText, showBars, stageTools, tool } from '../ui.js';
+import { explainIndexError, normalizeIndexText, showBars } from '../notation.js';
+import { stageTools, tool } from '../ui.js';
 import { cssVar, onTheme, themeNow } from '../theme.js';
 
 export function showDislocationText(text) {

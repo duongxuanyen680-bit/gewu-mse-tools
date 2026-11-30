@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { cellOf, cellPoint, interceptPlane, planeCut, SITE_COVER_A, trainingPool } from '../core/crystal.js';
-import { explainIndexError, normalizeIndexText } from '../ui.js';
+import { explainIndexError, normalizeIndexText } from '../notation.js';
 import { drawNotices, frameAxes, interceptFracs, readIndices } from './crystal.js';
 
 function rootDir() {

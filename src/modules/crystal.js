@@ -27,7 +27,8 @@ import {
 } from '../core/crystal.js';
 import { gcdAll } from '../core/geom.js';
 import { createView, disposeTree, lineGeom, meshArrow } from '../scene.js';
-import { explainIndexError, normalizeIndexText, showBars, stageTools, tool } from '../ui.js';
+import { explainIndexError, normalizeIndexText, showBars } from '../notation.js';
+import { stageTools, tool } from '../ui.js';
 import { cssVar, onTheme, themeNow } from '../theme.js';
 
 const POSES = {

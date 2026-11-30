@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { bccOctahedral100Text, coordinationEdges, latticeFigure, DISPLAY_RADIUS, HCP_CLOSE_PACKED_DIRECTION } from '../core/lattice.js';
 import { createView, disposeTree, meshArrow } from '../scene.js';
 import { cssVar, onTheme, themeNow } from '../theme.js';
-import { showBars, stageTools, tool } from '../ui.js';
+import { showBars } from '../notation.js';
+import { stageTools, tool } from '../ui.js';
 
 export const HCP_CLOSE_PACKED = showBars(HCP_CLOSE_PACKED_DIRECTION);
 

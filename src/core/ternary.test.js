@@ -18,7 +18,6 @@ import {
   lever,
   mix,
   modelById,
-  openSegmentsCross,
   labelClearance,
   liquidArcs,
   phaseVolumes,
@@ -32,7 +31,6 @@ import {
   compositionGrid,
   ternaryFill,
   sectionCell,
-  tieLines,
   toXY,
   verticalPlaneColor,
   sectionLineStyle,
@@ -706,17 +704,6 @@ describe('三元相图', () => {
     // 0.025 盖住浮点，共晶尖角两侧成分差 ≥ 0.08 不抹。两侧多边形必须共用这条界。
     const frame = (s) => s < 0.002 || s > 1 - 0.002;
     const vertical = (a, b) => Math.abs(a[0] - b[0]) < 1e-3 && Math.abs(a[1] - b[1]) > 0.021;
-    const sAt = (pts, t) => {
-      const hits = [];
-      for (let i = 1; i < pts.length; i += 1) {
-        const [s0, t0] = pts[i - 1];
-        const [s1, t1] = pts[i];
-        if ((t0 - t) * (t1 - t) > 0 || Math.abs(t1 - t0) < 1e-9) continue;
-        const s = s0 + ((s1 - s0) * (t - t0)) / (t1 - t0);
-        if (s > 0.7 && s < 0.99) hits.push(s);
-      }
-      return hits;
-    };
     for (const model of MODELS) {
       const lines = verticalSection(model, [1, 0, 0], [0, 1, 0]).lines;
       expect(lines.length).toBeGreaterThan(0);
@@ -1210,27 +1197,8 @@ function composite(src, alpha, bg) {
   return src.map((v, i) => Math.round(v * alpha + bg[i] * (1 - alpha)));
 }
 
-function samePoint(p, q) {
-  return p.every((v, i) => Math.abs(v - q[i]) < 1e-9);
-}
-
 function centroid(poly) {
   return mix([1 / 3, 1 / 3, 1 / 3], poly);
-}
-
-function blankCount(model) {
-  const n = 8;
-  const temps = [0, 0.1, 0.2, 0.25, 0.4, 0.5, 0.55, 0.6, 0.7, 0.8, 0.9, 1];
-  let blank = 0;
-  for (const T of temps) {
-    for (let i = 0; i <= n; i += 1) {
-      for (let j = 0; j <= n - i; j += 1) {
-        const w = [i / n, j / n, (n - i - j) / n];
-        if (!regionAt(model, w, T)) blank += 1;
-      }
-    }
-  }
-  return blank;
 }
 
 function isothermsArea(model, T) {
@@ -1395,34 +1363,6 @@ function maxShortTurn(poly) {
     if (turns[i] > 15 && (prev > 15 || next > 15) && turns[i] > worst) worst = turns[i];
   }
   return worst;
-}
-
-function minInteriorDeg(poly) {
-  const xy = poly.map(toXY);
-  let sum = 0;
-  for (let i = 0; i < xy.length; i += 1) {
-    const p = xy[i];
-    const q = xy[(i + 1) % xy.length];
-    sum += p[0] * q[1] - q[0] * p[1];
-  }
-  const ccw = sum > 0;
-  let min = 360;
-  for (let i = 0; i < xy.length; i += 1) {
-    const a = xy[(i - 1 + xy.length) % xy.length];
-    const b = xy[i];
-    const c = xy[(i + 1) % xy.length];
-    const incoming = [b[0] - a[0], b[1] - a[1]];
-    const outgoing = [c[0] - b[0], c[1] - b[1]];
-    const cross = incoming[0] * outgoing[1] - incoming[1] * outgoing[0];
-    const dot = incoming[0] * outgoing[0] + incoming[1] * outgoing[1];
-    let turn = Math.atan2(cross, dot);
-    if (!ccw) turn = -turn;
-    let interior = Math.PI - turn;
-    if (interior < 0) interior += Math.PI * 2;
-    const deg = interior * 180 / Math.PI;
-    if (deg < min) min = deg;
-  }
-  return min;
 }
 
 function onMonovariant(w) {

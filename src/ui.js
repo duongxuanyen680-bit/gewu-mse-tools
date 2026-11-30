@@ -56,6 +56,7 @@ export function explainIndexError(raw, normalized, err) {
   if (/\d\.\d|\.\d/.test(s)) return '指数请写整数或分数（如 1/2），不要写小数';
   if (/-\s*\d+(?:\/\d+)?\u0305/.test(s)) return '负号「-」和上横线不能同时写在同一个数字上';
   if (/(?:^|\s)\/|\/(?:\s|$)|\/[^\d]|\d+\/\d+\//.test(s)) return '分数写法不完整，请写成如 1/2 的形式';
+  // eslint-disable-next-line no-misleading-character-class -- 上横线 U+0305 在这里是单独要删掉的字符，不是跟前一个字组合。
   const bad = s.replace(/[()[\]⟨⟩<>{}\s0-9+\-/\u0305]/g, '')[0];
   if (bad) return `含无法识别的字符「${bad}」，请只输入数字、负号或分数`;
   return `无法解析「${String(raw ?? '').trim()}」，请用空格或逗号分隔整数或分数，例如 1 1 1 或 1 -1 0`;

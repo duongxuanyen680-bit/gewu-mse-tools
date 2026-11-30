@@ -720,7 +720,6 @@ function placeIsoCaption(item, scale, taken, hosts, reserved, anchors, leaderFir
     const apy = ay * scale;
     if (blocked(apx, apy)) continue;
     for (const font of [1, 0.85]) {
-      const half = isoHalfPx(item.caption) * font;
       const yLo = Math.max(-16, apy - 68);
       const yHi = Math.min(scale * 0.96, apy + 68);
       const xLo = Math.max(-16, apx - 68);
@@ -851,7 +850,6 @@ function pullLeaving(out, scale) {
   for (const spot of out) {
     if (!spot.row?.polygon || spot.row.polygon.length < 3 || spot.rotate != null) continue;
     const halfH = spot.halfH || 8;
-    const pointIn = contains(spot.point, spot.row.polygon);
     const boxIn = boxInTriangle(spot.x, spot.y, spot.half, halfH, scale);
     // 细区转过去也放不下时，字留在邻区由引线指回去，不往里压小。只有字框出了三角形才挪。
     if (boxIn) continue;

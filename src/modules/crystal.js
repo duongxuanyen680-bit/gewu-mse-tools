@@ -9,7 +9,6 @@ import {
   directionFacts,
   directionGuides,
   fracInCell,
-  dir3to4,
   dir4to3,
   formatIndexPart,
   formatIntercept,

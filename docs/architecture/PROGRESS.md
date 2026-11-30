@@ -16,3 +16,4 @@
 | 3 | 模块注册表 `src/registry.js`，删去 IDENTITY、BLURBS 和截图脚本里的清单 | 完成 |
 | 4 | SVG 工厂 `src/svg.js` 和铁碳坐标换算 `plotFrame` 归一 | 完成 |
 | 5 | 颜色解析与混色归一 `core/color.js`；铁碳调色板归 `core/palette.js`；删去无读者的调色数据 | 完成 |
+| 6 | ESLint 分层约束进 `npm run check` 和 CI；清掉 lint 查出的死代码 | 完成 |

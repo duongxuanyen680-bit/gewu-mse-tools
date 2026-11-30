@@ -6,6 +6,7 @@
 
 ```
 npm install
+npm run lint
 npm test
 npm run dev
 npm run build

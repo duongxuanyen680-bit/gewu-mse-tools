@@ -53,3 +53,17 @@
 删除：七份解析、三份混色、`PHASE_SITE`、`FEC_SITE` 别名。
 
 约束：架构测试检查 `parseInt(…, 16)`、`rgba?\(` 正则和六位十六进制正则只出现在 `core/color.js`。
+
+## ADR-006 分层由 lint 执行
+
+背景：仓库没有 lint。本轮改动里漏了一次导入，单元测试没有覆盖到那条路径，只能靠截图发现。分层只是约定：core 是纯计算、模块之间不互相引用，都没有检查。
+
+决定：ESLint 9 平面配置（`eslint.config.js`）。规则取 `recommended`，加三层引用约束：
+
+- `src/core`：不用 `window`、`document` 等 DOM 全局，不引 core 以外的文件，不引 three。
+- `src/modules`：不引壳层（`main`、`registry`、`launch*`），模块之间不互相引用（铁碳引自己的组织示意 `fec-micro` 除外）。
+- 公共基础（`scene`、`svg`、`theme`、`ui`、`export`、`marks`）：不引具体模块和壳层。
+
+`npm run lint` 进 `npm run check` 的第一步。`.github/workflows/check.yml` 在推送和合并请求上跑 lint、`npm test` 和构建；截图对照依赖本机字体，不进 CI。
+
+清理：lint 查出的死代码一并删掉。`core/structures.js` 的 C60 找环里有一段算了 `w` 和 `best` 却从不读的循环；`core/ternary.js` 两个没读的局部量；两个没用的导入；测试文件里没有被调用、也不含断言的辅助函数和导入。`ui.js` 字符类里单独的 U+0305 是有意的，就地注明。

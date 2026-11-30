@@ -11,7 +11,6 @@ import {
   liquidArcs,
   modelById,
   phaseVolumes,
-  polygonArea,
   regionAt,
   temperatureSpec,
   toXY,

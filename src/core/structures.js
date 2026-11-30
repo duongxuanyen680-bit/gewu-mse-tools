@@ -394,28 +394,6 @@ function c60Faces(points, adj) {
   const faces = [];
   for (let u = 0; u < adj.length; u += 1) {
     for (const v of adj[u]) {
-      const radial = points[v];
-      const incoming = [points[u][0] - points[v][0], points[u][1] - points[v][1], points[u][2] - points[v][2]];
-      let w = null;
-      let best = Infinity;
-      for (const cand of adj[v]) {
-        if (cand === u) continue;
-        const outgoing = [points[cand][0] - points[v][0], points[cand][1] - points[v][1], points[cand][2] - points[v][2]];
-        const cross = [
-          incoming[1] * outgoing[2] - incoming[2] * outgoing[1],
-          incoming[2] * outgoing[0] - incoming[0] * outgoing[2],
-          incoming[0] * outgoing[1] - incoming[1] * outgoing[0],
-        ];
-        const ang = Math.atan2(
-          cross[0] * radial[0] + cross[1] * radial[1] + cross[2] * radial[2],
-          incoming[0] * outgoing[0] + incoming[1] * outgoing[1] + incoming[2] * outgoing[2],
-        );
-        const turn = ang <= 0 ? ang + Math.PI * 2 : ang;
-        if (turn < best) {
-          best = turn;
-          w = cand;
-        }
-      }
       const cycle = [u, v];
       let prev = u;
       let cur = v;

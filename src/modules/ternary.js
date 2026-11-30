@@ -48,7 +48,7 @@ import {
   TERNARY_PAINT,
   TERNARY_GRID,
 } from '../core/ternary.js';
-import { isoButterfly, isoLiquidus, isoPath, isoSolidus, isoTies } from '../core/ternary-iso.js';
+import { isoButterfly, isoLiquidus, isoSolidus, isoTies } from '../core/ternary-iso.js';
 import { svgArrowHead } from '../core/arrow.js';
 import { createView, disposeTree, lineGeom, meshArrow } from '../scene.js';
 import { stageTools, tool } from '../ui.js';

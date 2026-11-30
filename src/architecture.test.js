@@ -69,4 +69,8 @@ describe('架构约束', () => {
   it('ADR-004 SVG 元素只由 svg.js 建', () => {
     expect(offenders(/createElementNS|http:\/\/www\.w3\.org\/2000\/svg/, ['src/svg.js'])).toEqual([]);
   });
+
+  it('ADR-005 颜色字符串只由 core/color.js 解析', () => {
+    expect(offenders(/parseInt\([^)]*,\s*16\)|rgba\?\\\(|\[0-9a-f\]\{6\}/, ['src/core/color.js'])).toEqual([]);
+  });
 });

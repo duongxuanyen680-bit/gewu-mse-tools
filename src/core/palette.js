@@ -1,101 +1,3 @@
-export const UI = {
-  light: {
-    bg: '#e6e9ed',
-    panel: '#f8f9fb',
-    panelSoft: '#eef0f4',
-    panelStrong: '#dde1e7',
-    topbar: '#e6e9ed',
-    ink: '#141a21',
-    inkSoft: '#38414d',
-    muted: '#56606d',
-    line: '#cfd5dc',
-    lineStrong: '#a9b2bd',
-    plane: '#0e7466',
-    direction: '#b8532c',
-    ray: '#d94f79',
-    blue: '#176d89',
-    cell: '#232a33',
-    stage: '#fbfcfd',
-    stageCool: '#fbfcfd',
-    plot: '#f4f6f8',
-    lattice: '#0e7466',
-    center: '#d94f79',
-    octa: '#b87418',
-    tetra: '#7c5ac5',
-    packPlane: '#3f8f83',
-    packDir: '#2f70b7',
-    motion: '#3578a8',
-    kink: '#a8790f',
-    jog: '#7c5ac5',
-    atomC: '#2f3a40',
-    atomSi: '#607d8b',
-    atomTi: '#14b094',
-  },
-  dark: {
-    bg: '#0c1016',
-    panel: '#151a22',
-    panelSoft: '#10141b',
-    panelStrong: '#1e2530',
-    topbar: '#0a0d12',
-    ink: '#e8ebf0',
-    inkSoft: '#bcc4cf',
-    muted: '#8a94a3',
-    line: '#232b37',
-    lineStrong: '#364252',
-    plane: '#5fc6b4',
-    direction: '#e88a62',
-    ray: '#f05e88',
-    blue: '#67bfd8',
-    cell: '#d5dae2',
-    stage: '#11151c',
-    stageCool: '#11151c',
-    plot: '#151a22',
-    lattice: '#62d7c5',
-    center: '#f05e88',
-    octa: '#efb34f',
-    tetra: '#ac88f4',
-    packPlane: '#63c6b7',
-    packDir: '#6aa9e9',
-    motion: '#3578a8',
-    kink: '#efb95a',
-    jog: '#a984f2',
-    atomC: '#9baab1',
-    atomSi: '#93adb8',
-    atomTi: '#3cd6ba',
-  },
-};
-
-export const ATOM_FIXED = {
-  Cl: '#24a058',
-  Na: '#6b60e6',
-  Cs: '#ab46bf',
-  S: '#e4aa0c',
-  Zn: '#c83e72',
-  Ca: '#246cd4',
-  F: '#e8741e',
-  O: '#d1342e',
-  Al: '#94a3b0',
-  Mg: '#7f9d1a',
-};
-
-export const PHASE_SITE = {
-  L: '#94a9ba',
-  'α': '#219e8f',
-  'β': '#d29536',
-  'γ': '#8272b6',
-  'L+α': '#34b5a4',
-  'L+β': '#e7b25d',
-  'L+γ': '#a799ca',
-  'α+β': '#72954d',
-  'α+γ': '#548ca4',
-  'β+γ': '#b07a81',
-  'L+α+β': '#407ea5',
-  'L+α+γ': '#577a66',
-  'L+β+γ': '#b97354',
-  'α+β+γ': '#8c627a',
-  'L+α+β+γ': '#c54c52',
-};
-
 export const PHASE = {
   L: '#94a9ba',
   'α': '#219e8f',
@@ -129,7 +31,9 @@ export const PHASE_ADJACENT = [
   ['L+α+β', 'L+α+β+γ'], ['L+α+γ', 'L+α+β+γ'], ['L+β+γ', 'L+α+β+γ'], ['α+β+γ', 'L+α+β+γ'],
 ];
 
-export const FEC_SITE = {
+// 铁碳相区填色。亮色铺在 --plot 上；暗色沿用亮色的色相，压到能铺在暗色 --plot 上。
+// γ 与 δ+γ 本就是同一块颜色。
+export const FEC_FILL = {
   L: '#dceef6',
   'L+δ': '#cfe69f',
   'δ': '#e0ec86',
@@ -143,8 +47,6 @@ export const FEC_SITE = {
   'α+Fe3C': '#e3c08f',
 };
 
-export const FEC_FILL = FEC_SITE;
-
 export const FEC_BAND = {
   hypo: '#cdeadb',
   hyper: '#e6dcc4',
@@ -152,3 +54,35 @@ export const FEC_BAND = {
   hyperE: '#f0b49a',
   wedge: '#e2d3bd',
 };
+
+const FEC_FILL_DARK = {
+  L: '#2a6482',
+  'L+δ': '#395e26',
+  'δ': '#4d6128',
+  'δ+γ': '#27704a',
+  'γ': '#27704a',
+  'L+γ': '#9a7430',
+  'L+Fe3C': '#a34a2a',
+  'γ+Fe3C': '#7c4a38',
+  'γ+α': '#1f7466',
+  'α': '#3a7230',
+  'α+Fe3C': '#8a4d38',
+};
+
+const FEC_BAND_DARK = {
+  hypo: '#2e6840',
+  hyper: '#6e6450',
+  hypoE: '#8a4d38',
+  hyperE: '#b06850',
+  wedge: '#5a4634',
+};
+
+export function fecFill(name, theme) {
+  if (theme === 'dark' && FEC_FILL_DARK[name]) return FEC_FILL_DARK[name];
+  return FEC_FILL[name];
+}
+
+export function fecBand(key, theme) {
+  if (theme === 'dark' && FEC_BAND_DARK[key]) return FEC_BAND_DARK[key];
+  return FEC_BAND[key];
+}

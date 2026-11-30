@@ -2,10 +2,11 @@ import {
   BOUNDARIES, CEM, DIAGRAM_VIEW, ISOTHERMS, POINTS, REGIONS, T_MAX, T_MIN, analyze, applyPick, compositionChrome, E_GAMMA, FERRITE_727, FERRITE_RT, formatPercent, INSET_INK, insetCursor, insetFrame, leverPercents, overlayPolys, peritecticPanels, phaseRegion, placedLabels, plotFrame, plotLayout, POINT_NUDGE, microStage, regionAt, samplesBetween, snapCarbon, structureGuides, tieLine, zoomCallout,
 } from '../core/fec.js';
 import { microPanel } from './fec-micro.js';
-import { FEC_BAND, FEC_FILL } from '../core/palette.js';
+import { fecBand, fecFill } from '../core/palette.js';
 import { cssVar, onTheme, themeNow } from '../theme.js';
 import { stageTools, tool } from '../ui.js';
 import { SVG_NS, svgEl as el } from '../svg.js';
+import { mixColor } from '../core/color.js';
 
 const LAYOUT = plotLayout(DIAGRAM_VIEW.width, 640);
 
@@ -327,39 +328,6 @@ export function narrowInkReport(elemW, elemH, mode = 'phase', w = 0.77) {
   };
 }
 
-// 沿用亮色相区的色相，压到能铺在暗色 --plot 上。γ 与 δ+γ 在亮色里本就是同一块颜色。
-const FEC_FILL_DARK = {
-  L: '#2a6482',
-  'L+δ': '#395e26',
-  'δ': '#4d6128',
-  'δ+γ': '#27704a',
-  'γ': '#27704a',
-  'L+γ': '#9a7430',
-  'L+Fe3C': '#a34a2a',
-  'γ+Fe3C': '#7c4a38',
-  'γ+α': '#1f7466',
-  'α': '#3a7230',
-  'α+Fe3C': '#8a4d38',
-};
-
-const FEC_BAND_DARK = {
-  hypo: '#2e6840',
-  hyper: '#6e6450',
-  hypoE: '#8a4d38',
-  hyperE: '#b06850',
-  wedge: '#5a4634',
-};
-
-export function fecFill(name, theme) {
-  if (theme === 'dark' && FEC_FILL_DARK[name]) return FEC_FILL_DARK[name];
-  return FEC_FILL[name];
-}
-
-export function fecBand(key, theme) {
-  if (theme === 'dark' && FEC_BAND_DARK[key]) return FEC_BAND_DARK[key];
-  return FEC_BAND[key];
-}
-
 export function story(a) {
   const { w, kind, phase, micro: m } = a;
   const phaseLine = w <= FERRITE_RT
@@ -542,21 +510,6 @@ export async function mount(stage, side) {
     };
   }
 
-  function parseRgb(value) {
-    const hex = /^#([0-9a-f]{6})$/i.exec(value || '');
-    if (hex) return [0, 1, 2].map((i) => parseInt(hex[1].slice(i * 2, i * 2 + 2), 16));
-    const rgb = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(value || '');
-    if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
-    return [247, 248, 250];
-  }
-
-  function overPlot(hex, base) {
-    const fg = parseRgb(hex);
-    const bg = parseRgb(base);
-    const mix = fg.map((channel, i) => Math.round(channel * 0.76 + bg[i] * 0.24));
-    return `rgb(${mix[0]}, ${mix[1]}, ${mix[2]})`;
-  }
-
   // Shared band edges are grown by 1px so crisp rasterization cannot open a hole onto the plot.
   function bandPath(poly) {
     const pts = poly.map((p) => layoutNow().toXY(p[0], p[1]));
@@ -638,7 +591,7 @@ export async function mount(stage, side) {
     for (const band of overlayPolys()) {
       svg.append(el('path', {
         d: bandPath(band.poly),
-        fill: overPlot(fecBand(band.fill, theme), stageColor),
+        fill: mixColor(fecBand(band.fill, theme), stageColor, 0.76),
         stroke: 'none',
         'shape-rendering': 'crispEdges',
       }));

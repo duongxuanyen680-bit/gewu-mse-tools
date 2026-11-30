@@ -43,3 +43,13 @@
 删除：三份 `el`、四处命名空间字面量、`modules/fec.js` 的 `makeLayout`。
 
 约束：架构测试检查 `createElementNS` 和 SVG 命名空间只出现在 `svg.js`。
+
+## ADR-005 颜色解析与混色只有一份；调色板只放有读者的数据
+
+背景：颜色字符串的解析写了七份（导出水印、位错、启动页粒子、铁碳组织示意、铁碳色带、三元截面、core 三元），认的格式和认不出时的回退各不相同；不透明混色写了三份。`core/palette.js` 里 `PHASE_SITE` 没有读者；`UI`、`ATOM_FIXED` 只被测试读，是 `styles.css` 的快照；`FEC_FILL` 是 `FEC_SITE` 的别名；铁碳暗色填色另放在 `modules/fec.js`。
+
+决定：`src/core/color.js` 导出 `parseColor`、`mixColor`、`withAlpha`、`rgbCss`，纯函数，core 和界面都能用。`mixColor(color, base, k)` 按 `color·k + base·(1−k)` 取整，输出六位色；这个取整顺序让所有画面与改动前逐像素一致。铁碳亮暗填色和 `fecFill`、`fecBand` 都在 `core/palette.js`。界面色和原子色的权威是 `styles.css`，快照挪进 `palette.test.js`。
+
+删除：七份解析、三份混色、`PHASE_SITE`、`FEC_SITE` 别名。
+
+约束：架构测试检查 `parseInt(…, 16)`、`rgba?\(` 正则和六位十六进制正则只出现在 `core/color.js`。

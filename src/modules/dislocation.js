@@ -6,6 +6,7 @@ import {
   positiveIndices, prepare, prepareFromSlipPlane, slipStateFromLine, unitCellGeometry,
 } from '../core/dislocation.js';
 import { cross, dot, len, mul, norm } from '../core/geom.js';
+import { mixColor } from '../core/color.js';
 import { createView, disposeTree, lineGeom } from '../scene.js';
 import { explainIndexError, normalizeIndexText, showBars, stageTools, tool } from '../ui.js';
 import { cssVar, onTheme, themeNow } from '../theme.js';
@@ -27,22 +28,6 @@ const COMMON_PLANES = [
   [1, 1, 0],
   [1, 1, 1],
 ];
-
-function mixColor(hex, bg, strength) {
-  const parse = (value) => {
-    const s = String(value || '').trim();
-    if (s.startsWith('#') && s.length >= 7) {
-      return [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
-    }
-    const rgb = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(s);
-    if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
-    return [20, 26, 33];
-  };
-  const from = parse(bg);
-  const to = parse(hex);
-  const bytes = from.map((value, index) => Math.round(value + (to[index] - value) * strength));
-  return `#${bytes.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
-}
 
 function inkOf() {
   const dark = themeNow() === 'dark';

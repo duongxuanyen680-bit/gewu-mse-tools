@@ -55,6 +55,7 @@ import { stageTools, tool } from '../ui.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cssVar, onTheme, themeNow } from '../theme.js';
 import { svgEl as el } from '../svg.js';
+import { parseColor } from '../core/color.js';
 
 
 // 匀晶只有 α、L+α、L。全站 L+α 的青绿和 α 太近，这个模型里 L+α 换成浅黄绿。
@@ -395,14 +396,6 @@ function invalidateUiCaches() {
   projPrimaryCache.clear();
 }
 
-function hexToBytes(hex, fallback) {
-  const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
-  if (m) return [0, 1, 2].map((i) => parseInt(m[1].slice(i * 2, i * 2 + 2), 16));
-  const rgb = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(String(hex || ''));
-  if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
-  return fallback;
-}
-
 function verticalFillUrl(model, p1, p2, theme, tLo, tHi, wPx, hPx) {
   const key = `${model.id}:${theme}:${p1.map((v) => v.toFixed(4)).join(',')}:${p2.map((v) => v.toFixed(4)).join(',')}:${tLo.toFixed(4)}:${tHi.toFixed(4)}:${wPx}x${hPx}`;
   if (verticalFillCache.has(key)) {
@@ -419,13 +412,13 @@ function verticalFillUrl(model, p1, p2, theme, tLo, tHi, wPx, hPx) {
 
   const dark = theme === 'dark';
   const fallbackStage = dark ? [17, 22, 29] : [251, 252, 253];
-  const bgRgb = hexToBytes(cssVar('--stage-cool'), fallbackStage);
+  const bgRgb = parseColor(cssVar('--stage-cool')) ?? fallbackStage;
   const alpha = dark ? 0.34 : 0.38;
   const colorCache = new Map();
   const rgbFor = (name) => {
     if (!name || name === '无') return bgRgb;
     if (colorCache.has(name)) return colorCache.get(name);
-    const fg = hexToBytes(paintOf(name), bgRgb);
+    const fg = parseColor(paintOf(name)) ?? bgRgb;
     const out = fg.map((v, i) => Math.round(bgRgb[i] * (1 - alpha) + v * alpha));
     colorCache.set(name, out);
     return out;

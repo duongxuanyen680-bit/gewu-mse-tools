@@ -1,9 +1,90 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ATOM_FIXED, FEC_BAND, FEC_FILL, PHASE, UI } from './palette.js';
+import { FEC_BAND, FEC_FILL, PHASE } from './palette.js';
 import { CATALOG, TYPICAL, realize } from './structures.js';
 
 const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+
+// 界面色和原子色的权威在 styles.css。这里是它的快照，改色时两边一起改。
+const UI = {
+  light: {
+    bg: '#e6e9ed',
+    panel: '#f8f9fb',
+    panelSoft: '#eef0f4',
+    panelStrong: '#dde1e7',
+    topbar: '#e6e9ed',
+    ink: '#141a21',
+    inkSoft: '#38414d',
+    muted: '#56606d',
+    line: '#cfd5dc',
+    lineStrong: '#a9b2bd',
+    plane: '#0e7466',
+    direction: '#b8532c',
+    ray: '#d94f79',
+    blue: '#176d89',
+    cell: '#232a33',
+    stage: '#fbfcfd',
+    stageCool: '#fbfcfd',
+    plot: '#f4f6f8',
+    lattice: '#0e7466',
+    center: '#d94f79',
+    octa: '#b87418',
+    tetra: '#7c5ac5',
+    packPlane: '#3f8f83',
+    packDir: '#2f70b7',
+    motion: '#3578a8',
+    kink: '#a8790f',
+    jog: '#7c5ac5',
+    atomC: '#2f3a40',
+    atomSi: '#607d8b',
+    atomTi: '#14b094',
+  },
+  dark: {
+    bg: '#0c1016',
+    panel: '#151a22',
+    panelSoft: '#10141b',
+    panelStrong: '#1e2530',
+    topbar: '#0a0d12',
+    ink: '#e8ebf0',
+    inkSoft: '#bcc4cf',
+    muted: '#8a94a3',
+    line: '#232b37',
+    lineStrong: '#364252',
+    plane: '#5fc6b4',
+    direction: '#e88a62',
+    ray: '#f05e88',
+    blue: '#67bfd8',
+    cell: '#d5dae2',
+    stage: '#11151c',
+    stageCool: '#11151c',
+    plot: '#151a22',
+    lattice: '#62d7c5',
+    center: '#f05e88',
+    octa: '#efb34f',
+    tetra: '#ac88f4',
+    packPlane: '#63c6b7',
+    packDir: '#6aa9e9',
+    motion: '#3578a8',
+    kink: '#efb95a',
+    jog: '#a984f2',
+    atomC: '#9baab1',
+    atomSi: '#93adb8',
+    atomTi: '#3cd6ba',
+  },
+};
+
+const ATOM_FIXED = {
+  Cl: '#24a058',
+  Na: '#6b60e6',
+  Cs: '#ab46bf',
+  S: '#e4aa0c',
+  Zn: '#c83e72',
+  Ca: '#246cd4',
+  F: '#e8741e',
+  O: '#d1342e',
+  Al: '#94a3b0',
+  Mg: '#7f9d1a',
+};
 
 function hexToLab(hex) {
   const n = parseInt(hex.slice(1), 16);

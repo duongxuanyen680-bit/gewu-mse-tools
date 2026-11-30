@@ -1,16 +1,8 @@
 import { cssVar, themeNow } from './theme.js';
 import { SVG_NS } from './svg.js';
+import { withAlpha } from './core/color.js';
 
 export const BRAND_NAME = '格物';
-
-function withAlpha(hex, alpha, fallback) {
-  const m = /^#([0-9a-f]{6})$/i.exec((hex || '').trim());
-  if (!m) return fallback;
-  const r = parseInt(m[1].slice(0, 2), 16);
-  const g = parseInt(m[1].slice(2, 4), 16);
-  const b = parseInt(m[1].slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
 
 function stamp(canvas) {
   const g = canvas.getContext('2d');

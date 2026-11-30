@@ -1,3 +1,4 @@
+import { parseColor } from './color.js';
 import { ISO_MELT, ISO_MELT_DEFAULT, isoPolygons, isoTie, resetIsoMelt, setIsoMelt } from './ternary-iso.js';
 // 等边成分三角形。图8.3 的等腰坐标和图8.4 的直角坐标不另做一套。
 // 屏幕方向跟原站：A 左上、B 右上、C 在下。toXY 是唯一的成分到平面映射。
@@ -53,7 +54,7 @@ export const TERNARY_GRID = { light: '#78909c', dark: '#46586e' };
 // 原站垂直截面的灰面：字色 0.13 叠在舞台底上。亮 #263238，暗 #d7e3ed。
 export function verticalPlaneColor(theme) {
   const ink = theme === 'dark' ? [0xd7, 0xe3, 0xed] : [0x26, 0x32, 0x38];
-  const stage = [0, 2, 4].map((i) => parseInt(TERNARY_STAGE[theme].slice(1 + i, 3 + i), 16));
+  const stage = parseColor(TERNARY_STAGE[theme]);
   const fade = TERNARY_ALPHA.verticalPlane;
   return ink.map((v, i) => Math.round(v * fade + stage[i] * (1 - fade)));
 }

@@ -49,10 +49,10 @@ const COPY = {
 
 function atomColors() {
   return {
-    lattice: cssVar('--lattice') || '#0e7466',
-    center: cssVar('--center') || '#b8532c',
-    octa: cssVar('--octa') || '#b8532c',
-    tetra: cssVar('--tetra') || '#7c5ac5',
+    lattice: cssVar('--lattice'),
+    center: cssVar('--center'),
+    octa: cssVar('--octa'),
+    tetra: cssVar('--tetra'),
   };
 }
 
@@ -209,7 +209,7 @@ export async function mount(stage, side) {
     disposeTree(root);
     const dark = themeNow() === 'dark';
     const colors = atomColors();
-    hemisphere.groundColor.set(cssVar('--muted') || '#141a21');
+    hemisphere.groundColor.set(cssVar('--muted'));
     const fig = latticeFigure(type, radius);
     const copy = COPY[type];
     root.add(cellLines(fig.cellEdges, dark));
@@ -225,12 +225,12 @@ export async function mount(stage, side) {
     const sites = siteRadii(fig.metrics, radius);
     if (show.octaAtoms) root.add(atomGroup(fig.octaSites, sites.octa, colors.octa, dark, true));
     if (show.tetraAtoms) root.add(atomGroup(fig.tetraSites, sites.tetra, colors.tetra, dark, true));
-    if (show.closePlane) root.add(planeGroup(fig.plane, cssVar('--pack-plane') || '#0e7466', dark));
+    if (show.closePlane) root.add(planeGroup(fig.plane, cssVar('--pack-plane'), dark));
     if (show.closeDirection) {
       const arrow = meshArrow(
         fig.direction.from,
         fig.direction.to,
-        cssVar('--pack-dir') || '#b8532c',
+        cssVar('--pack-dir'),
         0.02,
         0.02,
         { depthTest: false },
@@ -337,7 +337,7 @@ function cellLines(edges, dark) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   const material = new THREE.LineBasicMaterial({
-    color: cssVar('--cell') || (dark ? '#d7e3ed' : '#141a21'),
+    color: cssVar('--cell'),
     transparent: true,
     opacity: dark ? 0.72 : 0.58,
   });
@@ -345,7 +345,7 @@ function cellLines(edges, dark) {
 }
 
 function ground(z, dark) {
-  const color = cssVar('--line-strong') || cssVar('--muted') || '#141a21';
+  const color = cssVar('--line-strong');
   const grid = new THREE.GridHelper(7.2, 18, color, color);
   grid.rotation.x = Math.PI / 2;
   grid.position.z = z;

@@ -31,11 +31,11 @@ const COMMON_PLANES = [
 
 function inkOf() {
   const dark = themeNow() === 'dark';
-  const stage = cssVar('--stage') || (dark ? '#0d1016' : '#fbfcfd');
-  const a = cssVar('--plane') || '#0e7466';
-  const b = cssVar('--direction') || '#b8532c';
-  const jog = cssVar('--jog') || '#7c5ac5';
-  const kink = cssVar('--kink') || '#a8790f';
+  const stage = cssVar('--stage');
+  const a = cssVar('--plane');
+  const b = cssVar('--direction');
+  const jog = cssVar('--jog');
+  const kink = cssVar('--kink');
   // 坐标轴另用红绿蓝，不借两条位错线的青、橙，免得轴和线认混。
   const axes = dark
     ? { x: '#e07a7a', y: '#62bd82', z: '#6fa0eb' }
@@ -559,7 +559,7 @@ export async function mount(stage, side) {
 
   function drawUnitCell(colors, raise) {
     const cell = unitCellGeometry(CELL_HALF);
-    const cellRaw = cssVar('--cell') || (themeNow() === 'dark' ? '#d7e3ed' : '#141a21');
+    const cellRaw = cssVar('--cell');
     const wireColor = mixColor(cellRaw, colors.stage, themeNow() === 'dark' ? 0.36 : 0.32);
     for (const [p, q] of cell.edges) {
       addLine([p, q], wireColor, 1);
@@ -693,7 +693,7 @@ export async function mount(stage, side) {
     const mid = points[1].map((value, index) => (value + points[2][index]) / 2);
     let prefer = cross(norm(step), norm(line.xi));
     if (len(prefer) < 1e-6) prefer = cross(norm(step), norm(line.n));
-    const stepColor = info.kind === '割阶' ? (cssVar('--jog') || color) : info.kind === '扭折' ? (cssVar('--kink') || color) : color;
+    const stepColor = info.kind === '割阶' ? cssVar('--jog') : info.kind === '扭折' ? cssVar('--kink') : color;
     queueTag(info.kind, mid, norm(prefer), stepColor, `step-${key}`);
   }
 

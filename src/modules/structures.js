@@ -319,7 +319,7 @@ export async function mount(stage, side) {
     badge.querySelector('#badge-title').textContent = entry.title;
     badge.querySelector('#badge-meta').textContent = `${group} · 配位 ${cn}`;
     const elements = [...new Set(atoms.map((atom) => atom.el))];
-    legend.innerHTML = elements.map((el) => `<span><i class="swatch" style="background:${cssVar(`--atom-${el}`) || cssVar('--muted') || '#141a21'}"></i>${el}</span>`).join('');
+    legend.innerHTML = elements.map((el) => `<span><i class="swatch" style="background:${cssVar(`--atom-${el}`) || cssVar('--muted')}"></i>${el}</span>`).join('');
     canvas.setAttribute(
       'aria-label',
       `${entry.title}（${entry.formula}，${entry.lattice}），${state.n}×${state.n}×${state.n} 晶胞${pickedAtom ? `，选中 ${pickedAtom.el} (${pickedAtom.frac.map(fracText).join(', ')})` : ''}`,
@@ -338,14 +338,14 @@ export async function mount(stage, side) {
       }
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-      const cellColor = new THREE.Color(cssVar('--cell') || cssVar('--muted') || '#141a21');
+      const cellColor = new THREE.Color(cssVar('--cell'));
       root.add(new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({
         color: cellColor, transparent: true, opacity: 0.45,
       })));
     }
     const pairs = state.bonds ? bondsOf(state.id, built.atoms) : [];
     if (pairs.length) {
-      const bondColor = new THREE.Color(cssVar('--line-strong') || cssVar('--muted') || '#d7e3ed');
+      const bondColor = new THREE.Color(cssVar('--line-strong'));
       const mat = new THREE.MeshPhysicalMaterial({
         color: bondColor, roughness: 0.38, metalness: 0.02, transparent: true, opacity: 0.72,
       });
@@ -368,7 +368,7 @@ export async function mount(stage, side) {
     };
     const origin = built.corners[0];
     // 三根轴同色，彩色留给原子。
-    const color = cssVar('--ink-soft') || '#141a21';
+    const color = cssVar('--ink-soft');
     const units = AXES.map(([, index]) => {
       const edge = built.corners[index].map((v, i) => v - origin[i]);
       return edge.map((v) => v / Math.hypot(...edge));
@@ -394,7 +394,7 @@ export async function mount(stage, side) {
     const mats = new Map();
     atomMeshes = [];
     for (const [index, atom] of built.atoms.entries()) {
-      const color = new THREE.Color(cssVar(`--atom-${atom.el}`) || cssVar('--muted') || '#141a21');
+      const color = new THREE.Color(cssVar(`--atom-${atom.el}`) || cssVar('--muted'));
       const radius = atomRadius(state.id, atom.el) * state.scale;
       const key = radius.toFixed(3);
       if (!geos.has(key)) geos.set(key, new THREE.SphereGeometry(radius, 40, 24));
@@ -418,8 +418,8 @@ export async function mount(stage, side) {
     const picked = built.atoms[state.picked];
     if (picked) {
       const radius = atomRadius(state.id, picked.el) * state.scale;
-      const accent = cssVar('--accent') || cssVar('--plane') || '#0e7466';
-      const accentInk = cssVar('--accent-ink') || '#fbfcfd';
+      const accent = cssVar('--accent');
+      const accentInk = cssVar('--accent-ink');
       const halo = new THREE.Mesh(
         new THREE.SphereGeometry(radius * 1.45, 32, 20),
         new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.32, depthWrite: false }),

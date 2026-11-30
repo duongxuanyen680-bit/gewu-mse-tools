@@ -72,26 +72,26 @@ function gridInk() {
 }
 
 function inkColor() {
-  return cssVar('--ink') || '#141a21';
+  return cssVar('--ink');
 }
 
 // 原站角标：A 青绿、B 橙、C 紫。收敛到主色板语义标记色。
 function cornerInk(label) {
-  if (label === 'A') return cssVar('--plane') || '#0e7466';
-  if (label === 'B') return cssVar('--octa') || '#b8532c';
-  return cssVar('--tetra') || '#7c5ac5';
+  if (label === 'A') return cssVar('--plane');
+  if (label === 'B') return cssVar('--octa');
+  return cssVar('--tetra');
 }
 
 function featureInk() {
-  return cssVar('--ink-soft') || (themeNow() === 'dark' ? '#d7e3ed' : '#141a21');
+  return cssVar('--ink-soft');
 }
 
 function directionColor() {
-  return cssVar('--direction') || '#b8532c';
+  return cssVar('--direction');
 }
 
 function markInk() {
-  return cssVar('--center') || TAG_INK;
+  return cssVar('--center');
 }
 
 function xyOf(w, scale, origin) {
@@ -996,7 +996,7 @@ export async function mount(stage, side) {
     g.textBaseline = 'middle';
     g.lineWidth = 5;
     g.lineJoin = 'round';
-    g.strokeStyle = cssVar('--stage-cool') || (themeNow() === 'dark' ? '#141a21' : '#fbfcfd');
+    g.strokeStyle = cssVar('--stage-cool');
     g.strokeText(text, canvas.width / 2, 47);
     g.fillStyle = ink;
     g.fillText(text, canvas.width / 2, 47);
@@ -1163,7 +1163,7 @@ export async function mount(stage, side) {
       const lx = -0.18;
       const axisInk = featureInk();
       const markColor = markInk();
-      const planeColor = cssVar('--plane') || '#0e7466';
+      const planeColor = cssVar('--plane');
       const addDragHandle = (dragKey, x, y, z, color, radius) => {
         const dot = new THREE.Mesh(
           new THREE.SphereGeometry(radius, 12, 10),
@@ -1190,7 +1190,7 @@ export async function mount(stage, side) {
       root.add(halo);
       state.dragHalo = halo;
 
-      labelAt('低温', lx, ay, 0.02, cssVar('--muted') || cssVar('--ink-soft') || '#141a21', 0.18);
+      labelAt('低温', lx, ay, 0.02, cssVar('--muted'), 0.18);
       if (marks.specialLabel) labelAt(marks.specialLabel, lx, ay, marks.special, markColor, 0.18);
       labelAt('T', lx, ay, 1.02, axisInk, 0.18);
       for (const [name, w, t] of [['A', [1, 0, 0], marks.A], ['B', [0, 1, 0], marks.B], ['C', [0, 0, 1], marks.C]]) {
@@ -1264,14 +1264,14 @@ export async function mount(stage, side) {
     if (!w) return;
     const dark = themeNow() === 'dark';
     const liqCol = dark ? '#7cb8e8' : '#2e6e9e';
-    const solCol = cssVar('--plane') || (dark ? '#5fc6b4' : '#0e7466');
+    const solCol = cssVar('--plane');
     const tieCol = directionColor();
     const isFull = state.isoAnim.full;
     const bf = isoButterfly(w, isFull ? null : state.T, 40);
     const [ox, oy] = toXY(w);
 
     // 合金垂直冷却柱与当前温度点（transparent + 高 renderOrder 确保穿透半透明两相壳体可见）
-    const colLine = lineGeom([[ox, oy, 0.01], [ox, oy, 0.99]], cssVar('--muted') || '#56606d', { dashed: true });
+    const colLine = lineGeom([[ox, oy, 0.01], [ox, oy, 0.99]], cssVar('--muted'), { dashed: true });
     colLine.material.transparent = true;
     colLine.material.opacity = 0.55;
     colLine.material.depthTest = false;
@@ -1481,9 +1481,9 @@ export async function mount(stage, side) {
     if (!w) return;
     const dark = themeNow() === 'dark';
     const liqCol = dark ? '#7cb8e8' : '#2e6e9e';
-    const solCol = cssVar('--plane') || (dark ? '#5fc6b4' : '#0e7466');
+    const solCol = cssVar('--plane');
     const tieCol = directionColor();
-    const haloCol = cssVar('--stage-cool') || (dark ? '#11151c' : '#fbfcfd');
+    const haloCol = cssVar('--stage-cool');
     const isFull = state.isoAnim.full;
     const bf = isoButterfly(w, isFull ? null : state.T, 44);
     const [ox, oy] = xyOf(w, scale, origin);
@@ -1627,12 +1627,12 @@ export async function mount(stage, side) {
   function drawFlat() {
     const model = modelById(state.id);
     const ink = inkColor();
-    const muted = cssVar('--muted') || cssVar('--ink-soft') || '#141a21';
+    const muted = cssVar('--muted');
     const dir = directionColor();
     legend.hidden = true;
     svg.style.cursor = state.mode === 'vert' && !state.error ? 'crosshair' : '';
     svg.replaceChildren();
-    svg.appendChild(el('rect', { x: 0, y: 0, width: 640, height: 640, fill: cssVar('--stage-cool') || '#fbfcfd' }));
+    svg.appendChild(el('rect', { x: 0, y: 0, width: 640, height: 640, fill: cssVar('--stage-cool') }));
     if (state.mode === 'vert') {
       drawVertical(model, ink, muted);
       return;
@@ -1694,7 +1694,7 @@ export async function mount(stage, side) {
         if (wIso) {
           const darkIso = themeNow() === 'dark';
           const liqCol = darkIso ? '#7cb8e8' : '#2e6e9e';
-          const solCol = cssVar('--plane') || (darkIso ? '#5fc6b4' : '#0e7466');
+          const solCol = cssVar('--plane');
           const bfIso = isoButterfly(wIso, state.isoAnim.full ? null : state.T, 36);
           if (bfIso.liquidWing.length >= 3) {
             svg.appendChild(el('path', { d: polyPath(bfIso.liquidWing, isoScale, isoOrigin, true), fill: liqCol, 'fill-opacity': 0.13 }));
@@ -1816,7 +1816,7 @@ export async function mount(stage, side) {
           pxPts.push(b);
           svg.appendChild(el('line', {
             x1: a[0], y1: a[1], x2: b[0], y2: b[1],
-            stroke: cssVar('--ink-soft') || muted, 'stroke-width': model.id === 'isomorph' ? 1.1 : 1.3,
+            stroke: cssVar('--ink-soft'), 'stroke-width': model.id === 'isomorph' ? 1.1 : 1.3,
             'stroke-opacity': isoOpacity,
           }));
         }
@@ -1866,7 +1866,7 @@ export async function mount(stage, side) {
         placedBoxes.push(pushBox(ox + 7, oy - 6, 16, 'start'));
       }
 
-      const stageHalo = cssVar('--stage-cool') || '#fbfcfd';
+      const stageHalo = cssVar('--stage-cool');
       const marks = featureMarks(model);
       if (marks?.points?.length) {
         const featColor = markInk();
@@ -1902,7 +1902,7 @@ export async function mount(stage, side) {
 
       if (model.id === 'limited') {
         const solidusInfo = limitedSolidusRidges(model);
-        const solidusCol = cssVar('--plane') || ink;
+        const solidusCol = cssVar('--plane');
         for (const seg of solidusInfo.ridges) {
           const a = xyOf(seg.from, scale, origin);
           const b = xyOf(seg.to, scale, origin);
@@ -2111,7 +2111,7 @@ export async function mount(stage, side) {
         x1: px, y1: top, x2: px, y2: top + plotH, stroke: dc, 'stroke-width': 1, 'stroke-dasharray': '4 3', 'pointer-events': 'none',
       }));
       svg.appendChild(el('circle', {
-        cx: px, cy: py, r: 4.5, fill: dc, stroke: cssVar('--stage-cool') || '#fbfcfd', 'stroke-width': 1.5, 'pointer-events': 'none',
+        cx: px, cy: py, r: 4.5, fill: dc, stroke: cssVar('--stage-cool'), 'stroke-width': 1.5, 'pointer-events': 'none',
       }));
     }
     verticalLegend(model, p1, p2).forEach((name, index) => {
@@ -2161,7 +2161,7 @@ export async function mount(stage, side) {
     tri.replaceChildren();
     const corners = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
     tri.appendChild(el('path', {
-      d: polyPath(corners, scale, origin), fill: cssVar('--stage-cool') || '#fbfcfd',
+      d: polyPath(corners, scale, origin), fill: cssVar('--stage-cool'),
     }));
     drawCompositionGrid(scale, origin, tri);
     tri.appendChild(el('path', { d: polyPath(corners, scale, origin), fill: 'none', stroke: ink, 'stroke-width': 1.2 }));
@@ -2190,7 +2190,7 @@ export async function mount(stage, side) {
     const [cx, cy] = xyOf([1 / 3, 1 / 3, 1 / 3], scale, origin);
     for (const [name, w, color] of spots) {
       const [x, y] = xyOf(w, scale, origin);
-      tri.appendChild(el('circle', { cx: x, cy: y, r: 6.5, fill: color, stroke: cssVar('--panel') || '#fbfcfd', 'stroke-width': 1.5 }));
+      tri.appendChild(el('circle', { cx: x, cy: y, r: 6.5, fill: color, stroke: cssVar('--panel'), 'stroke-width': 1.5 }));
       const gap = Math.hypot(cx - x, cy - y) || 1;
       tri.appendChild(el('text', {
         x: x + ((cx - x) / gap) * 17, y: y + ((cy - y) / gap) * 17,

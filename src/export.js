@@ -8,8 +8,8 @@ function stamp(canvas) {
   const g = canvas.getContext('2d');
   const pad = Math.max(10, canvas.width * 0.012);
   const dark = themeNow() === 'dark';
-  const stage = cssVar('--stage') || (dark ? '#11151c' : '#fbfcfd');
-  const ink = cssVar('--ink') || (dark ? '#e8ebf0' : '#141a21');
+  const stage = cssVar('--stage');
+  const ink = cssVar('--ink');
   g.save();
   g.font = `600 ${Math.round(canvas.width * 0.02)}px "Gewu Serif", "Noto Serif SC", "Songti SC", serif`;
   g.textAlign = 'right';

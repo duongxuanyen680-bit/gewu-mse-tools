@@ -73,4 +73,8 @@ describe('架构约束', () => {
   it('ADR-005 颜色字符串只由 core/color.js 解析', () => {
     expect(offenders(/parseInt\([^)]*,\s*16\)|rgba\?\\\(|\[0-9a-f\]\{6\}/, ['src/core/color.js'])).toEqual([]);
   });
+
+  it('ADR-007 设计变量只在 styles.css 取值，JS 不写回退色', () => {
+    expect(offenders(/cssVar\([^)]*\)\s*\|\|\s*(?:'#|\()/)).toEqual([]);
+  });
 });

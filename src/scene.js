@@ -69,7 +69,7 @@ export function createView(container, {
     if (painting) return;
     painting = true;
     if (exposure) renderer.toneMappingExposure = themeNow() === 'dark' ? exposure.dark : exposure.light;
-    scene.background = new THREE.Color(cssVar(background) || '#fbfcfd');
+    scene.background = new THREE.Color(cssVar(background));
     const moving = controls.update();
     renderer.render(scene, camera);
     painting = false;

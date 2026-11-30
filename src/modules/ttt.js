@@ -336,7 +336,7 @@ export async function mount(stage, side) {
     layout();
     const { W, H, x0, x1, y0, y1, s0, s1, X, Y, SY, small, ultraShort } = lay;
     const pal = tones();
-    const c = (name) => cssVar(name) || '#141a21';
+    const c = cssVar;
     const plotBg = c('--plot');
     const panelBg = c('--panel');
     const ink = c('--ink');

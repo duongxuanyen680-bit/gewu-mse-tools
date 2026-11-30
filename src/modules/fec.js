@@ -445,7 +445,7 @@ export async function mount(stage, side) {
   let rangeMsg = '';
 
   function color(name) {
-    return cssVar(name) || '#141a21';
+    return cssVar(name);
   }
 
   let fontKey = '';

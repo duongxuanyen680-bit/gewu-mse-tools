@@ -153,7 +153,7 @@ const launchHost = document.querySelector('#launch');
 function showLaunch() {
   ++token;
   if (current) {
-    current.destroy();
+    current.destroy?.();
     current = null;
   }
   stage.replaceChildren();
@@ -187,7 +187,7 @@ async function show(hash) {
   replay(topbar, 'swap', 800);
   nav.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (current) {
-    current.destroy();
+    current.destroy?.();
     current = null;
   }
   stage.replaceChildren();
@@ -202,7 +202,9 @@ async function show(hash) {
     if (my !== token) return;
     await nextPaint();
     if (my !== token) return;
-    current = await loaded.mount(stage, side, { themeNow });
+    // 模块契约：mount 往 stage、side 里建自己的内容，返回 { destroy?, capture? }。
+    // stage 和 side 归壳层所有，换模块时由壳层清空；destroy 只释放监听、计时器和 GPU 资源。
+    current = await loaded.mount(stage, side);
     brandSidebar(mod);
     [...side.children].forEach((el, i) => el.style.setProperty('--i', Math.min(i, 8)));
     replay(side, 'enter', 1100);

@@ -19,3 +19,4 @@
 | 6 | ESLint 分层约束进 `npm run check` 和 CI；清掉 lint 查出的死代码 | 完成 |
 | 7 | 去掉 JS 里 33 处设计变量回退色 | 完成 |
 | 8 | `ui.js` 拆出 `notation.js`，删去无调用的 `exportPng` | 完成 |
+| 9 | 模块生命周期契约写明；运行时样式表并入 `styles.css` | 完成 |

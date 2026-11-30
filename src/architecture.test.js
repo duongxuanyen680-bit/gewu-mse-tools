@@ -77,4 +77,8 @@ describe('架构约束', () => {
   it('ADR-007 设计变量只在 styles.css 取值，JS 不写回退色', () => {
     expect(offenders(/cssVar\([^)]*\)\s*\|\|\s*(?:'#|\()/)).toEqual([]);
   });
+
+  it('ADR-009 样式只写在 styles.css，运行时不往 head 里塞样式表', () => {
+    expect(offenders(/createElement\(\s*'style'\s*\)|document\.head\.append/)).toEqual([]);
+  });
 });

@@ -1223,14 +1223,10 @@ export async function mount(stage, side) {
       stop();
       off();
       clearRoot();
-      badge.remove();
-      legend.remove();
-      tools.remove();
       shaft.dispose();
       head.dispose();
       dotSphere.dispose();
       view.dispose();
-      side.replaceChildren();
     },
     capture() { return view.capture(2); },
   };

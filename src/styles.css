@@ -1418,3 +1418,96 @@ html[data-view="launch"] .topbar::after { display: none; }
   .export-btn { padding: 0 10px; }
   .sidebar { padding: 14px 12px 24px; }
 }
+
+/* 点阵与间隙：图例色块，按几何形状区分阵点、间隙与密排面/方向。 */
+.lat-swatch { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+.lat-swatch-lattice { background: linear-gradient(135deg, var(--lattice) 0 50%, var(--center) 50% 100%); }
+.lat-swatch-octa { background: var(--octa); }
+.lat-swatch-tetra { background: var(--tetra); }
+.lat-swatch-plane { border-radius: 2px; background: var(--pack-plane); }
+.lat-swatch-dir { width: 15px; height: 4px; border-radius: 2px; background: var(--pack-dir); }
+
+/* 更新日志：单栏时间轴。 */
+.changelog {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: clamp(24px, 4.5vh, 44px) clamp(20px, 5vw, 56px) 56px;
+  background: var(--stage-cool);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.changelog-inner { max-width: 820px; margin: 0 auto; }
+.cl-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.cl-mark {
+  width: 40px;
+  height: 40px;
+  stroke-width: 1.05;
+  color: var(--ink);
+  --mark-acc: var(--heat);
+}
+.cl-head h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.cl-entry {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 8px 28px;
+  align-items: start;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+.cl-entry:last-child { border-bottom: 0; }
+.cl-date {
+  margin: 0;
+  padding-top: 3px;
+  font: 600 13px/1.6 var(--tech);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+.cl-entry:first-child .cl-date { color: var(--ink); }
+.cl-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+.cl-items li {
+  font-size: 14px;
+  line-height: 1.72;
+  color: var(--ink);
+}
+.cl-tag {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--shell-radius);
+  background: var(--panel-soft);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  vertical-align: 1px;
+}
+html[data-theme="dark"] .cl-tag { background: var(--panel); }
+@media (max-width: 820px) {
+  .changelog { position: static; overflow: visible; padding: 20px 14px 32px; }
+  .cl-entry { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px 0; }
+  .cl-date { padding-top: 0; }
+}
+@media (max-width: 480px) {
+  .cl-mark { width: 34px; height: 34px; }
+}

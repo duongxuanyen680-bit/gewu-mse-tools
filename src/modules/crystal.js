@@ -857,12 +857,8 @@ export async function mount(stage, side) {
     destroy() {
       off();
       delete stage.__crystal;
-      badge.remove();
-      legend.remove();
-      tools.remove();
       dotGeom.dispose();
       view.dispose();
-      side.replaceChildren();
     },
     capture() { return view.capture(2); },
   };

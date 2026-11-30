@@ -512,10 +512,6 @@ export async function mount(stage, side) {
     destroy() {
       offTheme();
       view.dispose();
-      badge.remove();
-      legend.remove();
-      tools.remove();
-      side.replaceChildren();
     },
     capture: (scale = 2) => view.capture(scale),
   };

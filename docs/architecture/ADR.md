@@ -85,3 +85,13 @@
 决定：`src/ui.js` 只留 `tool` 和 `stageTools`。`src/notation.js` 放 `showBars`、`normalizeIndexText`、`explainIndexError`。
 
 删除：`exportPng`。
+
+## ADR-009 模块生命周期契约；样式只有 styles.css
+
+背景：壳层换模块时先调 `destroy()`，再清空 `stage` 和 `side`；可是每个模块的 `destroy()` 也逐个移除自己往 `stage` 里放的图名牌、工具、图例，再清空 `side`，同一件事做两遍。壳层给 `mount` 传第三个参数 `{ themeNow }`，没有模块读。点阵与间隙、更新日志在运行时往 `<head>` 塞一段样式表，其余样式都在 `styles.css`，两套做法并存。
+
+决定：`mount(stage, side)` 返回 `{ destroy?, capture? }`。`stage` 和 `side` 归壳层所有，由壳层清空；`destroy()` 只释放监听、计时器、观察器和 GPU 资源。这条契约写在 `main.js` 调用处。两段运行时样式表搬到 `styles.css` 末尾，层叠顺序与原先注入到 `<head>` 末尾时相同。
+
+删除：八个模块 `destroy()` 里 31 行 DOM 移除；`mount` 的第三个参数；两段运行时样式表注入。更新日志保留一个空的 `destroy()`，旧测试直接调用它。
+
+约束：架构测试检查源码里不出现 `createElement('style')` 和 `document.head.append…`。

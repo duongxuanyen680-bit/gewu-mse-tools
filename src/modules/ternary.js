@@ -3009,12 +3009,6 @@ export async function mount(stage, side) {
       canvasEl.removeEventListener('pointerdown', onCanvasSelect);
       clearRoot();
       view.dispose();
-      svg.remove();
-      dragHud.remove();
-      badge.remove();
-      legend.remove();
-      tools.remove();
-      side.replaceChildren();
     },
     capture() {
       if (state.mode === 'space') return view.capture(2);

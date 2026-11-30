@@ -95,10 +95,6 @@ function octText(metrics) {
 }
 
 export async function mount(stage, side) {
-  const style = document.createElement('style');
-  style.id = 'lat-style';
-  style.textContent = LAT_CSS;
-  document.head.appendChild(style);
   let type = 'bcc';
   const show = { ...DEFAULT_SHOW };
   let radius = DISPLAY_RADIUS.value;
@@ -323,11 +319,6 @@ export async function mount(stage, side) {
     destroy() {
       offTheme();
       view.dispose();
-      style.remove();
-      side.replaceChildren();
-      badge.remove();
-      actions.remove();
-      legend.remove();
     },
     capture: () => view.capture(2),
   };
@@ -516,12 +507,3 @@ function planeGroup(points, color, dark) {
   group.add(line);
   return group;
 }
-
-const LAT_CSS = `
-.lat-swatch { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
-.lat-swatch-lattice { background: linear-gradient(135deg, var(--lattice) 0 50%, var(--center) 50% 100%); }
-.lat-swatch-octa { background: var(--octa); }
-.lat-swatch-tetra { background: var(--tetra); }
-.lat-swatch-plane { border-radius: 2px; background: var(--pack-plane); }
-.lat-swatch-dir { width: 15px; height: 4px; border-radius: 2px; background: var(--pack-dir); }
-`;

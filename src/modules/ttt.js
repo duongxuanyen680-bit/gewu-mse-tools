@@ -1003,10 +1003,6 @@ export async function mount(stage, side) {
     destroy() {
       off();
       observer.disconnect();
-      plateEl.remove();
-      toolsEl.remove();
-      svg.remove();
-      side.replaceChildren();
     },
     capture() {
       return svg;

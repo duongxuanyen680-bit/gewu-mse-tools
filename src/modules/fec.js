@@ -1277,9 +1277,6 @@ export async function mount(stage, side) {
     destroy() {
       off();
       fontObserver.disconnect();
-      tools.remove();
-      svg.remove();
-      side.replaceChildren();
     },
     capture() {
       return svg;

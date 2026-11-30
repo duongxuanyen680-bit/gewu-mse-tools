@@ -1597,10 +1597,6 @@ export async function mount(stage, side) {
       observer.disconnect();
       for (const group of roots) disposeTree(group);
       view.dispose();
-      badge.remove();
-      legend.remove();
-      tools.remove();
-      side.replaceChildren();
     },
     capture() {
       return view.capture(2);

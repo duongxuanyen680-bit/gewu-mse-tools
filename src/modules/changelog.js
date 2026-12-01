@@ -2,6 +2,9 @@ import { markSvg } from '../marks.js';
 
 // 新条目加在最前面。
 export const CHANGELOG = [
+  { date: '2026-12-01', items: [
+    '更新日志：侧栏中的更新日志改用独立的石板灰标识色，不再与奥氏体转变同色。',
+  ] },
   { date: '2026-11-30', items: [
     '位错交割：去掉运动位错扫过区域的细线外框。',
   ] },

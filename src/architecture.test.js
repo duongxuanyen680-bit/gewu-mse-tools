@@ -1,6 +1,7 @@
 // 架构约束。每条对应 docs/architecture/ADR.md 里的一条决策；要放宽先改 ADR。
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join, normalize, relative } from 'node:path';
+import { dirname, join, normalize, relative } from 'node:path/posix';
+import { fileURLToPath } from 'node:url';
 import { parse } from 'espree';
 import { describe, expect, it } from 'vitest';
 import { MODULES, NAV } from './registry.js';
@@ -8,7 +9,7 @@ import { markSvg } from './marks.js';
 import { shape } from './launch-cloud.js';
 import { THEME_KEY } from './theme.js';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('..', import.meta.url)).replaceAll('\\', '/');
 
 function sources(dir = join(ROOT, 'src')) {
   const out = [];

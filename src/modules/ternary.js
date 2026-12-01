@@ -60,10 +60,9 @@ import { parseColor } from '../core/color.js';
 
 // 匀晶只有 α、L+α、L。全站 L+α 的青绿和 α 太近，这个模型里 L+α 换成浅黄绿。
 const ISO_FILL = { 'L+α': '#b8d67a' };
-let paintModel = null;
 
-function paintOf(name) {
-  if (paintModel === 'isomorph' && ISO_FILL[name]) return ISO_FILL[name];
+function paintOf(name, modelId) {
+  if (modelId === 'isomorph' && ISO_FILL[name]) return ISO_FILL[name];
   return ternaryFill(name);
 }
 
@@ -182,8 +181,8 @@ function spaceMeta(name) {
   return { title: legendTitle(name), kind, phase, freedom };
 }
 
-function paintColor(name, selected) {
-  const color = new THREE.Color(paintOf(name));
+function paintColor(name, modelId, selected) {
+  const color = new THREE.Color(paintOf(name, modelId));
   if (selected) color.lerp(new THREE.Color('#ffffff'), 0.18);
   return color;
 }
@@ -444,7 +443,7 @@ function verticalFillUrl(model, p1, p2, theme, tLo, tHi, wPx, hPx) {
   const rgbFor = (name) => {
     if (!name || name === '无') return bgRgb;
     if (colorCache.has(name)) return colorCache.get(name);
-    const fg = parseColor(paintOf(name)) ?? bgRgb;
+    const fg = parseColor(paintOf(name, model.id)) ?? bgRgb;
     const out = fg.map((v, i) => Math.round(bgRgb[i] * (1 - alpha) + v * alpha));
     colorCache.set(name, out);
     return out;
@@ -1062,9 +1061,9 @@ export async function mount(stage, side) {
       let opacity = TERNARY_PAINT.volume;
       if (liquidus) opacity = on ? TERNARY_PAINT.liquidusSelected : TERNARY_PAINT.liquidus;
       else if (on) opacity = state.solo ? TERNARY_PAINT.volumeOnly : TERNARY_PAINT.volumeSelected;
-      const color = paintColor(shell.name, on && !liquidus);
+      const color = paintColor(shell.name, state.id, on && !liquidus);
       const edgeOpacity = on ? TERNARY_PAINT.edgeSelected : TERNARY_PAINT.edge;
-      const edgeColor = on ? ink : `#${new THREE.Color(paintOf(shell.name)).getHexString()}`;
+      const edgeColor = on ? ink : `#${new THREE.Color(paintOf(shell.name, state.id)).getHexString()}`;
       const role = liquidus ? 'liquidus' : (shell.opacityRole === 'plane' ? 'plane' : 'volume');
       addPrism(shell.rings, `#${color.getHexString()}`, opacity, shell.name, !liquidus, on ? 20 : order, role, shell.caps);
       if (liquidus) addLiquidusRim(shell.rings, edgeOpacity);
@@ -1169,7 +1168,7 @@ export async function mount(stage, side) {
       });
       const on = state.selected && (row.id === state.selected || row.name === state.selected);
       const fade = on && state.solo ? TERNARY_PAINT.volumeOnly : TERNARY_PAINT.sectionFill;
-      addPrism([ring], paintOf(row.name), fade, row.id);
+      addPrism([ring], paintOf(row.name, state.id), fade, row.id);
     });
     for (const row of rows) {
       if (row.polygon.length === 2) {
@@ -1177,14 +1176,14 @@ export async function mount(stage, side) {
           const [x, y] = toXY(w);
           return [x, y, state.T + 0.012];
         });
-        const mark = lineGeom(pts, paintOf(row.name));
+        const mark = lineGeom(pts, paintOf(row.name, state.id));
         mark.renderOrder = 6;
         root.add(mark);
       } else if (row.polygon.length === 1) {
         const [x, y] = toXY(row.polygon[0]);
         const dot = new THREE.Mesh(
           new THREE.SphereGeometry(0.012, 10, 8),
-          new THREE.MeshBasicMaterial({ color: paintOf(row.name) }),
+          new THREE.MeshBasicMaterial({ color: paintOf(row.name, state.id) }),
         );
         dot.material.depthTest = false;
         dot.position.set(x, y, state.T + 0.012);
@@ -1444,7 +1443,7 @@ export async function mount(stage, side) {
       rest = rest.filter((name) => name !== next);
     }
     legend.style.fontSize = '12px';
-    legend.innerHTML = ordered.map((name) => `<span style="white-space:nowrap;flex-shrink:0"><i class="swatch" style="background:${paintOf(name)}"></i>${spaceMeta(name).title}</span>`).join('');
+    legend.innerHTML = ordered.map((name) => `<span style="white-space:nowrap;flex-shrink:0"><i class="swatch" style="background:${paintOf(name, state.id)}"></i>${spaceMeta(name).title}</span>`).join('');
   }
 
   function addArrow(fromW, toW, z0, z1, color) {
@@ -1720,7 +1719,7 @@ export async function mount(stage, side) {
       const d = regionD(row, isoScale, isoOrigin);
       const path = el('path', {
         d,
-        fill: paintOf(row.name),
+        fill: paintOf(row.name, state.id),
         'fill-opacity': TERNARY_PAINT.sectionFill,
       });
       path.appendChild(el('title', {}, row.name));
@@ -1787,11 +1786,11 @@ export async function mount(stage, side) {
         const b = xyOf(row.polygon[1], isoScale, isoOrigin);
         svg.appendChild(el('line', {
           x1: a[0], y1: a[1], x2: b[0], y2: b[1],
-          stroke: paintOf(row.name), 'stroke-width': 2.6, 'stroke-linecap': 'round',
+          stroke: paintOf(row.name, state.id), 'stroke-width': 2.6, 'stroke-linecap': 'round',
         }));
       } else if (row.polygon.length === 1) {
         const [x, y] = xyOf(row.polygon[0], isoScale, isoOrigin);
-        svg.appendChild(el('circle', { cx: x, cy: y, r: 3.2, fill: paintOf(row.name) }));
+        svg.appendChild(el('circle', { cx: x, cy: y, r: 3.2, fill: paintOf(row.name, state.id) }));
       }
     }
     for (const part of rows.find((row) => row.parts)?.parts || []) {
@@ -1830,7 +1829,7 @@ export async function mount(stage, side) {
     [...labeled.entries()].forEach(([caption, spot], index) => {
       const x = 12 + (index % legendCols) * 84;
       const y = legendTop + Math.floor(index / legendCols) * legendPitch;
-      svg.appendChild(el('rect', { x, y: y - 8, width: 9, height: 9, fill: paintOf(spot.name) }));
+      svg.appendChild(el('rect', { x, y: y - 8, width: 9, height: 9, fill: paintOf(spot.name, state.id) }));
       svg.appendChild(el('text', { x: x + 12, y, 'font-size': 11, fill: ink }, caption));
     });
     // 结线只画互不溶 L+X 的扇（图 8.13）。图 8.10 的结线是杠杆示例，不是相界。
@@ -1950,7 +1949,7 @@ export async function mount(stage, side) {
       if (poly.length) {
         svg.appendChild(el('path', {
           d: polyPath(poly, scale, origin),
-          fill: paintOf(plane.name),
+          fill: paintOf(plane.name, state.id),
           'fill-opacity': TERNARY_PAINT.sectionFill,
           stroke: ink,
           'stroke-opacity': TERNARY_PAINT.sectionStroke,
@@ -2246,7 +2245,7 @@ export async function mount(stage, side) {
       button.type = 'button';
       button.className = 'pick';
       button.dataset.name = name;
-      button.innerHTML = `<i class="swatch" style="background:${paintOf(name)}"></i><span>${meta.title}</span><small>${meta.kind}${meta.phase === meta.title ? '' : ` · ${meta.phase}`}</small>`;
+      button.innerHTML = `<i class="swatch" style="background:${paintOf(name, state.id)}"></i><span>${meta.title}</span><small>${meta.kind}${meta.phase === meta.title ? '' : ` · ${meta.phase}`}</small>`;
       button.setAttribute('aria-pressed', String(name === state.selected));
       box.appendChild(button);
     }
@@ -2402,7 +2401,7 @@ export async function mount(stage, side) {
     for (const { item } of listed.values()) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.innerHTML = `<i class="swatch" style="background:${paintOf(item.name)}"></i>${item.name}`;
+      button.innerHTML = `<i class="swatch" style="background:${paintOf(item.name, state.id)}"></i>${item.name}`;
       button.dataset.id = item.id;
       button.setAttribute('aria-pressed', String(item.id === state.selected || item.name === state.selected));
       box.appendChild(button);
@@ -2570,7 +2569,6 @@ export async function mount(stage, side) {
   }
 
   function render() {
-    paintModel = state.id;
     const flat = state.mode !== 'space';
     svg.toggleAttribute('hidden', !flat);
     view.renderer.domElement.toggleAttribute('hidden', flat);

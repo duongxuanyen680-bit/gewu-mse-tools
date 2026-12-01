@@ -49,6 +49,7 @@ import {
 
   
   TERNARY_GRID,
+  weightsFromPercent,
 } from '../core/ternary.js';
 import { createView } from '../scene.js';
 import { cssVar, themeNow } from '../theme.js';
@@ -541,4 +542,99 @@ export function primaryCandidates(model) {
   }
   projPrimaryCache.set(model.id, verified);
   return verified;
+}
+
+export function relaxGrid(z, n) {
+  const nbrs = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, 1], [1, -1]];
+  let cur = z.map((row) => row.slice());
+  const nextOf = () => cur.map((row) => row.slice());
+  for (let pass = 0; pass < 2; pass += 1) {
+    const next = nextOf();
+    for (let i = 0; i <= n; i += 1) {
+      for (let j = 0; j <= n - i; j += 1) {
+        const around = [];
+        for (const [di, dj] of nbrs) {
+          const v = cur[i + di]?.[j + dj];
+          if (v != null && (di || dj)) around.push(v);
+        }
+        if (around.length < 3) continue;
+        around.sort((a, b) => a - b);
+        const mid = around[around.length >> 1];
+        if (Math.abs(cur[i][j] - mid) > 0.05) next[i][j] = mid;
+      }
+    }
+    cur = next;
+  }
+  for (let pass = 0; pass < 8; pass += 1) {
+    const next = nextOf();
+    for (let i = 0; i <= n; i += 1) {
+      for (let j = 0; j <= n - i; j += 1) {
+        let sum = 0;
+        let count = 0;
+        for (const [di, dj] of nbrs) {
+          const v = cur[i + di]?.[j + dj];
+          if (v != null) {
+            sum += v;
+            count += 1;
+          }
+        }
+        next[i][j] = cur[i][j] * 0.35 + (sum / count) * 0.65;
+      }
+    }
+    cur = next;
+  }
+  const wide = [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, 1], [2, -1], [-1, 2], [1, -2], [-1, -1], [1, 1]];
+  for (let pass = 0; pass < 4; pass += 1) {
+    const next = nextOf();
+    for (let i = 0; i <= n; i += 1) {
+      for (let j = 0; j <= n - i; j += 1) {
+        let sum = 0;
+        let count = 0;
+        for (const [di, dj] of nbrs.concat(wide)) {
+          if (!di && !dj) continue;
+          const v = cur[i + di]?.[j + dj];
+          if (v != null) {
+            sum += v;
+            count += 1;
+          }
+        }
+        if (!count) continue;
+        next[i][j] = cur[i][j] * 0.5 + (sum / count) * 0.5;
+      }
+    }
+    cur = next;
+  }
+  return cur;
+}
+
+export function xyzOn(grid, n, i, j) {
+  const w = [i / n, j / n, (n - i - j) / n];
+  const [x, y] = toXY(w);
+  return [x, y, grid[i][j]];
+}
+
+export function ends(state) {
+  return {
+    p1: weightsFromPercent(...state.p1),
+    p2: weightsFromPercent(...state.p2),
+  };
+}
+
+export function polyPath(points, scale, origin, closed = true) {
+  return points.map((w, i) => {
+    const [x, y] = xyOf(w, scale, origin);
+    return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+  }).join(' ') + (closed ? 'Z' : '');
+}
+
+export function regionD(row, scale, origin) {
+  return polyPath(row.polygon, scale, origin);
+}
+
+export function alloyW(state) {
+  try {
+    return weightsFromPercent(...state.alloy);
+  } catch {
+    return null;
+  }
 }

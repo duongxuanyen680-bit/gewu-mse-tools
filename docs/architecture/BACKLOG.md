@@ -18,7 +18,7 @@
 | T10 | 模块契约 | 模块 destroy 与壳层重复清理 DOM；两个模块运行时注入样式表 | 完成 |
 | T11 | 测试 | 长审计按 npm 脚本名跳过；有限互溶全量审计没有任何脚本会跑 | 完成 |
 | P3 | 测试 | `npm run verify` 没有奥氏体转变的截图。加截图要在维护者本机重拍基准，按维护规矩在确认合并后统一做 | 待确认 |
-| P4 | 调试钩子 | `stage.__crystal`（暴露识图答案）、`window.__labelStrategy`、`window.__dislocationLabels` 在仓库里没有读者，可能是外部审计工具在用。确认没有外部调用方后删除 | 待确认 |
+| P4 | 调试钩子 | `stage.__crystal`（暴露识图答案）、`window.__labelStrategy`、`window.__dislocationLabels` 在仓库里没有读者；维护者确认没有外部调用方，已删除 | 完成 |
 | P5 | 三元 core | 模型温度参数与缓存是 `core/ternary.js`、`core/ternary-iso.js` 的模块级可变状态（`setModelTemps`、`setIsoMelt`）。改成显式传参是三元几何的大改，维护规矩要求先确认 | 待确认 |
 | P6 | 三元 | `core/ternary.js` 按 ADR-016 分成八层文件；`modules/ternary.js` 按 ADR-017 拆成侧栏接线、公共、平面、立体四个文件 | 完成 |
 | P7 | 设计系统 | `--ray`（ray-rose）、`--motion`（motion-blue）在 DESIGN.md 登记，图上没有元素用。删掉要改设计文档和调色快照，需设计决定 | 待确认 |

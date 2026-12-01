@@ -791,7 +791,7 @@ export async function mount(stage, side) {
   function placeAcross(frames) {
     const size = canvasSize();
     return placeTagsAcross(frames, {
-      strategy: window.__labelStrategy || 'fan',
+      strategy: 'fan',
       gap: 5,
       bounds: { width: size.width, height: size.height, margin: 6 },
     });
@@ -831,12 +831,6 @@ export async function mount(stage, side) {
       z: t.z,
       boost: t.boost,
     }));
-    window.__dislocationLabels = {
-      labels: labels.map(({ id, text, x, y, w, h }, index) => ({
-        id, key: tags[index].key, text, x, y, w, h, ax: tags[index].x, ay: tags[index].y,
-      })),
-      segments,
-    };
     for (const item of labels) tag(item.text, unproject(item.x, item.y, item.z), item.color, item.boost);
   }
 

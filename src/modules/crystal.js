@@ -843,14 +843,6 @@ export async function mount(stage, side) {
     if (e.key === 'Enter') side.querySelector('#submit').click();
   });
 
-  stage.__crystal = {
-    secret() { return state.secret ? state.secret.join(' ') : ''; },
-    setPose(name) {
-      state.pose = POSES[name] ? name : 'ref';
-      applyPose();
-    },
-  };
-
   showSections();
   refreshChips();
   const off = onTheme(() => draw(false));
@@ -859,7 +851,6 @@ export async function mount(stage, side) {
   return {
     destroy() {
       off();
-      delete stage.__crystal;
       dotGeom.dispose();
       view.dispose();
     },

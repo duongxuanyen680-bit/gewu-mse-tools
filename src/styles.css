@@ -71,6 +71,7 @@
   --h6: #2f4fb0;
   --h7: #1f6fa8;
   --h8: #3b7f8f;
+  --h9: #5f6b78;
   --heat: var(--h1);
   --heat-ink: #ffffff;
   --field: #fbfcfd;
@@ -149,6 +150,7 @@ html[data-theme="dark"] {
   --h6: #6f8ae8;
   --h7: #58a6e0;
   --h8: #8fc4d4;
+  --h9: #b3bdc8;
   --heat-ink: #0c1016;
   --field: #06080b;
   --sweep: #9fe3d6;
@@ -165,7 +167,7 @@ html[data-module="structures"] { --heat: var(--h4); }
 html[data-module="lattice"] { --heat: var(--h5); }
 html[data-module="dislocation"] { --heat: var(--h6); }
 html[data-module="ternary"] { --heat: var(--h7); }
-html[data-module="changelog"] { --heat: var(--h8); }
+html[data-module="changelog"] { --heat: var(--h9); }
 html[data-module="ttt"] { --mod: var(--direction); --mod-ink: var(--direction-ink); --heat: var(--h8); }
 
 * { box-sizing: border-box; }
@@ -280,7 +282,7 @@ button:disabled { cursor: not-allowed; }
   right: 0;
   bottom: 0;
   width: 3px;
-  background: linear-gradient(var(--h1) 6.25%, var(--h2) 18.75%, var(--h3) 31.25%, var(--h4) 43.75%, var(--h5) 56.25%, var(--h6) 68.75%, var(--h7) 81.25%, var(--h8) 93.75%);
+  background: linear-gradient(var(--h1) 5.556%, var(--h2) 16.667%, var(--h3) 27.778%, var(--h4) 38.889%, var(--h5) 50%, var(--h6) 61.111%, var(--h7) 72.222%, var(--h8) 83.333%, var(--h9) 94.444%);
   pointer-events: none;
 }
 .nav::before { opacity: 0.3; }
@@ -1346,7 +1348,7 @@ html[data-view="launch"] .topbar::after { display: none; }
     left: 0;
     width: auto;
     height: 3px;
-    background: linear-gradient(90deg, var(--h1) 6.25%, var(--h2) 18.75%, var(--h3) 31.25%, var(--h4) 43.75%, var(--h5) 56.25%, var(--h6) 68.75%, var(--h7) 81.25%, var(--h8) 93.75%);
+    background: linear-gradient(90deg, var(--h1) 5.556%, var(--h2) 16.667%, var(--h3) 27.778%, var(--h4) 38.889%, var(--h5) 50%, var(--h6) 61.111%, var(--h7) 72.222%, var(--h8) 83.333%, var(--h9) 94.444%);
   }
   .nav-ink { clip-path: inset(0 var(--r, 100%) 0 var(--l, 0px)); }
   /* 窄屏：图钉在顶栏下面，控件在下面滚。拖滑块时一直看得见图。 */

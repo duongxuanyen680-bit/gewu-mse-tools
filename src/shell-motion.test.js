@@ -8,7 +8,7 @@ import { drawable, markSvg } from './marks.js';
 import { cssVar, initTheme, toggleTheme } from './theme.js';
 
 const css = readFileSync('src/styles.css', 'utf8');
-const heats = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `--h${n}`);
+const heats = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `--h${n}`);
 
 beforeEach(() => {
   localStorage.clear();
@@ -88,17 +88,17 @@ describe('启动页', () => {
 });
 
 describe('回火色', () => {
-  it('八个回火色互不相同，暗色下整套换掉，--heat-ink 和 --field 也换', () => {
+  it('九个回火色互不相同，暗色下整套换掉，--heat-ink 和 --field 也换', () => {
     const names = [...heats, '--heat-ink', '--field'];
     const light = names.map((n) => cssVar(n));
-    expect(new Set(light.slice(0, 8)).size).toBe(8);
+    expect(new Set(light.slice(0, 9)).size).toBe(9);
     toggleTheme();
     expect(document.documentElement.dataset.theme).toBe('dark');
     names.forEach((n, i) => expect(cssVar(n), n).not.toBe(light[i]));
-    expect(new Set(heats.map((n) => cssVar(n))).size).toBe(8);
+    expect(new Set(heats.map((n) => cssVar(n))).size).toBe(9);
   });
 
-  it('各模块页的 --heat 依次取 --h2 到 --h8，没有 module 时取 --h1', () => {
+  it('各模块页的 --heat 依次取 --h2 到 --h9，没有 module 时取 --h1', () => {
     const root = document.documentElement;
     const heat = () => getComputedStyle(root).getPropertyValue('--heat').trim();
     // happy-dom 不解析嵌套 var()，--heat 返回的是 "var(--hN)" 原串；已解析时则与 --hN 的值相等。
@@ -107,7 +107,7 @@ describe('回火色', () => {
       return v === `var(${n})` || v === cssVar(n);
     };
     expect(is('--h1')).toBe(true);
-    ['stereo', 'fe-c', 'structures', 'lattice', 'dislocation', 'ternary', 'changelog'].forEach((m, i) => {
+    ['stereo', 'fe-c', 'structures', 'lattice', 'dislocation', 'ternary', 'ttt', 'changelog'].forEach((m, i) => {
       root.dataset.module = m;
       expect(is(`--h${i + 2}`), m).toBe(true);
     });

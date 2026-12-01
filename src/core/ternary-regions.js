@@ -1,8 +1,8 @@
 // 按温度构造各相区的成分多边形：等温截面 horizontal 和点所在相区 regionAt。
 import { memo } from './memo.js';
-import { ISO_MELT, isoPolygons } from './ternary-iso.js';
+import { isoPolygons } from './ternary-iso.js';
 import { A, B, C, E, contains, interior, mix, onBoundary, polygonArea, toXY } from './ternary-geometry.js';
-import { INSOL_SPEC, LIM_SPEC, coolDelta, curveLiquidus, formulaT, phaseName, rememberSection, sectionCache, temperatureSpec } from './ternary-models.js';
+import { coolDelta, curveLiquidus, formulaT, phaseName, rememberSection, sectionCache } from './ternary-models.js';
 
 function uOf(T) {
   if (T >= 0.65) return (T - 0.3) / 0.7;
@@ -170,7 +170,7 @@ function tableRows(model, T) {
     reaction: item.reaction,
     range: item.range.slice(),
     exact: item.exact,
-    polygon: polygonFor(item.recipe, formulaT(model.id, T)),
+    polygon: polygonFor(item.recipe, formulaT(model, T)),
     label: item.kind === '四相平面' ? 'L+α+β+γ' : item.name,
     vertexLabels: item.kind === '四相平面' ? ['α', 'β', 'γ'] : null,
     interiorLabel: item.kind === '四相平面' ? { text: 'L', point: null } : null,
@@ -178,8 +178,8 @@ function tableRows(model, T) {
 }
 
 // 顺序：边界上的点先归固相，再归两相区。
-function isoRows(T) {
-  const polys = isoPolygons(T);
+function isoRows(melt, T) {
+  const polys = isoPolygons(melt, T);
   const rows = [];
   pushArea(rows, 'α', ['α'], '单相', 3, polys.α, { shape: '单相固溶体。' });
   pushArea(rows, 'L+α', ['L', 'α'], '两相', 2, polys['L+α'], {
@@ -205,7 +205,7 @@ export function volumeSampleKnots(model) {
     add(region.range[0]);
     add(region.range[1]);
   }
-  const spec = temperatureSpec(model.id);
+  const spec = model.spec;
   if (spec) add(spec.top);
   raw.sort((a, b) => a - b);
   const knots = [];
@@ -432,16 +432,15 @@ function eutecticRows(spec, T) {
 }
 
 export function horizontal(model, T) {
-  const key = `${model.id}:${Math.round(T * 1e9)}`;
+  const key = `${model.key}:${Math.round(T * 1e9)}`;
   const hit = sectionCache.get(key);
   if (hit) {
     rememberSection(key, hit);
     return hit;
   }
   let rows;
-  if (model.id === 'insoluble') rows = eutecticRows(INSOL_SPEC, T);
-  else if (model.id === 'limited') rows = eutecticRows(LIM_SPEC, T);
-  else if (model.id === 'isomorph') rows = isoRows(T);
+  if (model.id === 'insoluble' || model.id === 'limited') rows = eutecticRows(model.spec, T);
+  else if (model.id === 'isomorph') rows = isoRows(model.melt, T);
   else rows = tableRows(model, T);
   // 冷却去读这些多边形。不在单个温度上挪顶点，否则垂直截面的固溶度会折返。
   // 匀晶的相界就是理想溶液的直线，弯了结线端点就不在相界上。
@@ -543,7 +542,7 @@ function haltIndex(model, w, T, rows, index) {
 
 export function regionAt(model, w, T) {
   const rows = horizontal(model, T);
-  const key = `${model.id}:${Math.round(T * 1e9)}`;
+  const key = `${model.key}:${Math.round(T * 1e9)}`;
   const hinted = regionHint.get('last');
   let index = -1;
   if (hinted && hinted.key === key && hinted.index < rows.length && contains(w, rows[hinted.index].polygon)) {
@@ -1225,10 +1224,7 @@ function eutecticMarks(spec) {
 }
 
 export function featureMarks(model) {
-  const table = {
-    insoluble: eutecticMarks(INSOL_SPEC),
-    limited: eutecticMarks(LIM_SPEC),
-    isomorph: { A: ISO_MELT.A, B: ISO_MELT.B, C: ISO_MELT.C, special: null, specialLabel: null, points: [] },
-  };
-  return table[model.id];
+  if (model.id === 'insoluble' || model.id === 'limited') return eutecticMarks(model.spec);
+  if (model.id === 'isomorph') return { A: model.melt.A, B: model.melt.B, C: model.melt.C, special: null, specialLabel: null, points: [] };
+  return undefined;
 }

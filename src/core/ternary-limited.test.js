@@ -12,14 +12,13 @@ import {
   modelById,
   phaseVolumes,
   regionAt,
-  temperatureSpec,
   toXY,
 } from './ternary.js';
 import { auditModel } from './ternary-audit.js';
 
 describe('固态有限互溶三元共晶重做验收', () => {
   const model = modelById('limited');
-  const spec = temperatureSpec('limited');
+  const spec = modelById('limited').spec;
 
   it('三个二元共晶温度依次拉开，三相三角形随降温逐个出现', () => {
     const temps = Object.values(spec.edges).map((edge) => edge.t).sort((a, b) => a - b);

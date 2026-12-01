@@ -474,7 +474,7 @@ function planeCaptions(plane, scale) {
 
 // 等温截面写在区内的名字。放不下的用短引线，仍留在三角形里。图例不走这里。
 export function isothermCaptions(model, T, scale = 450) {
-  const key = `${model.id}|${T}|${scale}`;
+  const key = `${model.key}|${T}|${scale}`;
   const cached = isoCache.get(key);
   if (cached) return cached;
   const rows = horizontal(model, T).filter((row) => row.polygon && row.polygon.length >= 3);

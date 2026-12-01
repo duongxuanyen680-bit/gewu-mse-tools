@@ -15,17 +15,23 @@ export default [
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'module',
-      globals: { ...globals.browser },
     },
     rules: {
       'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
       'no-empty': ['error', { allowEmptyCatch: true }],
     },
   },
+  // 浏览器全局只给 core 以外的代码。core 是纯计算，只认语言自带的全局；globals.browser 里有 model、name、status 这类常用词，
+  // 混进 core 会让写错的变量名逃过 no-undef。
+  {
+    files: ['**/*.js', '**/*.mjs'],
+    ignores: ['src/core/**/*.js'],
+    languageOptions: { globals: { ...globals.browser } },
+  },
   {
     files: ['src/core/**/*.js'],
     ignores: ['src/core/**/*.test.js'],
-    languageOptions: { globals: { ...globals.es2023 } },
+    languageOptions: { globals: { ...globals.es2023, structuredClone: 'readonly' } },
     rules: {
       'no-restricted-globals': ['error', ...DOM_GLOBALS],
       'no-restricted-imports': ['error', { patterns: [

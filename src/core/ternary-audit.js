@@ -163,10 +163,10 @@ function invariantEvents(model, api) {
   for (const row of model.regions || []) {
     if (reaction(row) && row.exact && row.range?.[0] === row.range?.[1]) add(row.range[0], 'exact reaction');
   }
-  const spec = api.temperatureSpec?.(model.id);
+  const spec = model.spec;
   for (const edge of Object.values(spec?.edges || {})) {
     const axis = edge.e?.findIndex((v) => Math.abs(v) <= E);
-    if (axis >= 0) add(edge.t, 'temperatureSpec.edges', axis);
+    if (axis >= 0) add(edge.t, 'model.spec.edges', axis);
   }
   for (const line of model.lines || []) {
     if (new Set(String(line.reaction || '').split(/[+→]/).filter(Boolean)).size < 3) continue;

@@ -173,3 +173,19 @@
 - lint 约定推广：一个模块可拆成同名前缀的几个文件（`fec.js` + `fec-micro.js`，`ternary.js` + `ternary-*.js`），只有同一家的文件能互相引用。
 
 验证：每一步之后跑 `npm run ab -- ternary` 与 `npm run ab -- ternary-space --pixels`，63 步与 55 步完全一致。
+
+## ADR-018 三元模型是不可变的值，温度跟着模型走
+
+背景：三元模型的温度是全局可变状态。`setModelTemps` 原地改 `INSOL_SPEC`、`LIM_SPEC` 两个规格对象和 `MODELS` 里的模型对象，匀晶熔点在 `ternary-iso.js` 的模块级 `ISO_MELT` 里由 `setIsoMelt` 改写。core 函数的结果取决于之前谁调过 `setModelTemps`，测试要在 `afterEach` 里逐个复位；缓存键只有模型 id，正确性靠改温度时清缓存。维护者批准改动，包括改写相关旧断言。
+
+决定：
+- 模型是冻结的值。共晶模型带 `spec`，匀晶模型带 `melt`，还有由 id 和温度拼成的 `key`。`modelById(id)` 永远给默认模型。
+- `withTemps(model, patch, changedKey)` 在规格副本上做原来的计算，返回新模型，原模型不动。`modelTemps(model)`、`isDefaultTemps(model)` 改为收模型。删去 `setModelTemps`、`resetModelTemps`、`getModelTemps`、`temperatureSpec`、`setIsoMelt`、`resetIsoMelt`、`ISO_MELT`。
+- core 读规格一律从 `model.spec` / `model.melt` 取；匀晶函数把熔点作为第一个参数（`isoPolygons(melt, T)` 等），调熔点的约束成了纯函数 `nextIsoMelt`。
+- 缓存键用 `model.key`，不同温度的结果互不串。`withTemps` 仍清缓存，那只是控制内存，正确性不靠它。
+- 界面在 `state.models` 里存每个模型的当前值，`currentModel(state)` 取出，`setTemps` 换成新模型；恢复默认就是重新取 `modelById`。
+- 顺带修正 lint 配置：core 不再继承浏览器全局（`globals.browser` 里有 `model`、`name` 这类常用词，会让写错的变量名逃过 `no-undef`）。这次就靠它抓到一处漏传 `model` 的错误。
+
+验证：全部单元测试与三元全量审计通过；新的 `ternary-temps` 对照脚本（三个模型调熔点后看各个画面、换模型再换回、恢复默认）与原有三元脚本逐步一致，立体画面含像素。
+
+约束：架构测试检查 core 没有新增模块级 `let`（现有四个逐个放行并写明理由），且温度相关的旧全局接口不再出现。

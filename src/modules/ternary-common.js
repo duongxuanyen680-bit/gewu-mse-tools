@@ -389,7 +389,7 @@ export function invalidateUiCaches() {
 }
 
 export function verticalFillUrl(model, p1, p2, theme, tLo, tHi, wPx, hPx) {
-  const key = `${model.id}:${theme}:${p1.map((v) => v.toFixed(4)).join(',')}:${p2.map((v) => v.toFixed(4)).join(',')}:${tLo.toFixed(4)}:${tHi.toFixed(4)}:${wPx}x${hPx}`;
+  const key = `${model.key}:${theme}:${p1.map((v) => v.toFixed(4)).join(',')}:${p2.map((v) => v.toFixed(4)).join(',')}:${tLo.toFixed(4)}:${tHi.toFixed(4)}:${wPx}x${hPx}`;
   if (verticalFillCache.has(key)) {
     const hit = verticalFillCache.get(key);
     verticalFillCache.delete(key);
@@ -476,7 +476,7 @@ export function verticalFillUrl(model, p1, p2, theme, tLo, tHi, wPx, hPx) {
 
 export function primaryCandidates(model) {
   if (model.id === 'isomorph') return new Map();
-  if (projPrimaryCache.has(model.id)) return projPrimaryCache.get(model.id);
+  if (projPrimaryCache.has(model.key)) return projPrimaryCache.get(model.key);
   const byPhase = new Map();
   const temps = [];
   for (let t = 0.96; t >= 0.10; t -= 0.03) temps.push(Number(t.toFixed(2)));
@@ -509,7 +509,7 @@ export function primaryCandidates(model) {
     }
     if (kept.length) verified.set(solid, kept);
   }
-  projPrimaryCache.set(model.id, verified);
+  projPrimaryCache.set(model.key, verified);
   return verified;
 }
 
@@ -606,4 +606,9 @@ export function alloyW(state) {
   } catch {
     return null;
   }
+}
+
+// 侧栏选中的模型，带着用户调过的温度。各模型的温度分别留在 state.models 里，换模型再换回来不丢。
+export function currentModel(state) {
+  return state.models[state.id];
 }

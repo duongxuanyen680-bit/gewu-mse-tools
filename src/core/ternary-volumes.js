@@ -1,6 +1,6 @@
 // 立体图里各相区的体：由一串等温截面拼出的壳，及其温度跨度与图例名。
 import { A, B, C, polygonArea, toXY } from './ternary-geometry.js';
-import { LIM_SPEC, phaseName, sameComp } from './ternary-models.js';
+import { phaseName, sameComp } from './ternary-models.js';
 import { EDGE_GEOM, horizontal, mixPoint, polygonFor, solPoint, volumeSampleKnots } from './ternary-regions.js';
 
 function volumeTemps(model) {
@@ -300,25 +300,26 @@ export function liquidArcs(model) {
 // 注意：a、b、c 单独导出而不放进 featureMarks.points，避免与 B=10% 截面距离约束冲突。
 export function limitedSolidusRidges(model) {
   if (model?.id !== 'limited') return { ridges: [], corners: [] };
+  const spec = model.spec;
   const ridges = [];
   for (const key of ['ab', 'bc', 'ca']) {
-    const edge = LIM_SPEC.edges[key];
+    const edge = spec.edges[key];
     const geom = EDGE_GEOM[key];
     for (const [side, phase] of [['from', geom.fromName], ['to', geom.toName]]) {
       ridges.push({
         key: `${key}-${side}`,
         phase,
-        from: solPoint(LIM_SPEC, key, side, edge.t),
-        to: LIM_SPEC.tieTe[phase].slice(),
+        from: solPoint(spec, key, side, edge.t),
+        to: spec.tieTe[phase].slice(),
         zFrom: edge.t,
-        zTo: LIM_SPEC.te,
+        zTo: spec.te,
       });
     }
   }
   const corners = [
-    { w: LIM_SPEC.tieTe.α.slice(), text: 'a', phase: 'α' },
-    { w: LIM_SPEC.tieTe.β.slice(), text: 'b', phase: 'β' },
-    { w: LIM_SPEC.tieTe.γ.slice(), text: 'c', phase: 'γ' },
+    { w: spec.tieTe.α.slice(), text: 'a', phase: 'α' },
+    { w: spec.tieTe.β.slice(), text: 'b', phase: 'β' },
+    { w: spec.tieTe.γ.slice(), text: 'c', phase: 'γ' },
   ];
   return { ridges, corners };
 }

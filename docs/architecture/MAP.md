@@ -52,7 +52,7 @@ index.html ──► src/main.js（壳层）
 | 当前模块 | 地址栏 hash，`main.js` 读 | 地址 |
 | 明暗 | `theme.js`；`index.html` 首帧前先定 | `localStorage['lattice-bench-theme']`（对外契约，不改名） |
 | 各模块设定 | 各模块 `mount` 闭包里的 `state` | 无，换模块即丢 |
-| 三元模型温度参数 | `core/ternary-models.js`、`core/ternary-iso.js` 模块级变量 | 无（见任务池 P5） |
+| 三元模型温度参数 | 模型值本身（`spec` / `melt`）；界面在 `state.models` 存各模型当前值 | 无，换页即回默认 |
 | core 计算缓存 | `core/memo.js` 统一登记，改温度时 `clearMemos()` 全部清空 | 无 |
 | 三维相机与渲染 | `scene.createView` 返回的视图 | 无 |
 

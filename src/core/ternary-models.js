@@ -1,6 +1,6 @@
 // 三个示意模型的规格和可调温度：组元熔点、共晶温度、谷线与反应，以及调温度时的约束。
 import { clearMemos, memo } from './memo.js';
-import { ISO_MELT, ISO_MELT_DEFAULT, resetIsoMelt, setIsoMelt } from './ternary-iso.js';
+import { ISO_MELT_DEFAULT, nextIsoMelt } from './ternary-iso.js';
 
 // 原站预设和四相温度。谷线以上的形状仍用原来 0.50–0.65 那套公式，先换算再代入。
 const INSOL_TE = 0.28;
@@ -13,8 +13,8 @@ function legacyValley(T, te, top) {
   return 0.65 + ((T - top) / (1 - top)) * 0.35;
 }
 
-export function formulaT(id, T) {
-  const spec = id === 'insoluble' ? INSOL_SPEC : id === 'limited' ? LIM_SPEC : null;
+export function formulaT(model, T) {
+  const spec = model.spec;
   if (!spec) return T;
   return legacyValley(T, spec.te, spec.top);
 }
@@ -114,7 +114,7 @@ function eutecticArrows(spec) {
 }
 
 
-export const INSOL_SPEC = {
+const INSOL_SPEC = {
   A: 0.94, B: 0.88, C: 0.91, te: INSOL_TE, top: 0.7, E: [0.33, 0.34, 0.33], room: 0, tieTe: null, tieRoom: null,
   edges: {
     ab: { e: [0.54, 0.46, 0], t: 0.48, sFrom: 0, sTo: 0 },
@@ -123,7 +123,7 @@ export const INSOL_SPEC = {
   },
 };
 
-export const LIM_SPEC = {
+const LIM_SPEC = {
   A: 0.94, B: 0.88, C: 0.91, te: LIM_TE, top: 0.70, E: [0.34, 0.33, 0.33], room: 0.02,
   // 二元共晶最大固溶度 0.15（w_host = 0.85），三元共晶顶点总溶质 0.17（w_host = 0.83 < 0.85），
   // 固相面随降温严格外扩至 TE、无逆固相线竖墙，且在 B=10% 上四相平面截线仍为严格内弦。
@@ -196,6 +196,7 @@ export const MODELS = [
     lines: eutecticArrows(INSOL_SPEC),
     isotherms: [0.8, 0.7, 0.6],
     buttons: [0.53, 0.44, 0.34, 0.28, 0.18],
+    spec: INSOL_SPEC,
   },
   {
     id: 'limited',
@@ -214,6 +215,7 @@ export const MODELS = [
     lines: eutecticArrows(LIM_SPEC),
     isotherms: [0.82, 0.72, 0.58],
     buttons: [0.74, 0.58, 0.47, 0.37, 0.32, 0.2],
+    spec: LIM_SPEC,
   },
   {
     id: 'isomorph',
@@ -225,14 +227,23 @@ export const MODELS = [
     lines: [],
     isotherms: [0.8, 0.7, 0.6, 0.5],
     buttons: [0.8, 0.7, 0.6, 0.5],
+    spec: null,
+    melt: ISO_MELT_DEFAULT,
   },
-];
+].map((model) => Object.freeze({ ...model, key: modelKey(model) }));
 
 
+// 模型是不可变的值：温度在 spec（共晶）或 melt（匀晶）里。调温度用 withTemps 得到新模型，这里永远给默认的那个。
 export function modelById(id) {
   const model = MODELS.find((item) => item.id === id);
   if (!model) throw new Error('没有这个模型');
   return model;
+}
+
+// 缓存键：模型 id 加上当前温度。同一个 id 不同温度的结果互不串。
+function modelKey(model) {
+  const temps = modelTemps(model);
+  return temps ? `${model.id}@${Object.values(temps).map((v) => v.toFixed(4)).join(',')}` : model.id;
 }
 
 export const sectionCache = memo();
@@ -373,12 +384,6 @@ export function curveLiquidus(rows) {
   return rows;
 }
 
-export function temperatureSpec(id) {
-  if (id === 'insoluble') return INSOL_SPEC;
-  if (id === 'limited') return LIM_SPEC;
-  return null;
-}
-
 export const INSOL_DEFAULT = Object.freeze({ A: 0.94, B: 0.88, C: 0.91, ab: 0.48, bc: 0.38, ca: 0.66, te: 0.28 });
 export const LIM_DEFAULT = Object.freeze({ A: 0.94, B: 0.88, C: 0.91, ab: 0.52, bc: 0.42, ca: 0.66, te: 0.32 });
 const DEFAULT_ISOTHERMS = {
@@ -398,14 +403,9 @@ const EUTECTIC_MELT_MIN = 0.72;
 const round3 = (v) => Math.round(v * 1000) / 1000;
 const clampTemp = (v, lo, hi) => Math.min(hi, Math.max(lo, round3(v)));
 
-// 模型温度一改，所有按温度算出的缓存都作废。缓存都从 memo() 领，这里不用一一列出。
-function clearTernaryCaches() {
-  clearMemos();
-}
-
-export function getModelTemps(id) {
-  if (id === 'isomorph') return { A: ISO_MELT.A, B: ISO_MELT.B, C: ISO_MELT.C };
-  const spec = temperatureSpec(id);
+export function modelTemps(model) {
+  if (model.melt) return { A: model.melt.A, B: model.melt.B, C: model.melt.C };
+  const spec = model.spec;
   if (!spec) return null;
   return {
     A: spec.A,
@@ -418,9 +418,10 @@ export function getModelTemps(id) {
   };
 }
 
-export function isDefaultTemps(id) {
-  const cur = getModelTemps(id);
+export function isDefaultTemps(model) {
+  const cur = modelTemps(model);
   if (!cur) return true;
+  const id = model.id;
   const def = id === 'insoluble' ? INSOL_DEFAULT : id === 'limited' ? LIM_DEFAULT : ISO_MELT_DEFAULT;
   return Object.keys(def).every((k) => Math.abs(cur[k] - def[k]) < 1e-4);
 }
@@ -429,7 +430,7 @@ export function getModelTempBounds(id) {
   if (id === 'isomorph') {
     return { A: [MELT_MIN, MELT_MAX], B: [MELT_MIN, MELT_MAX], C: [MELT_MIN, MELT_MAX] };
   }
-  if (!temperatureSpec(id)) return null;
+  if (id !== 'insoluble' && id !== 'limited') return null;
   const range = [EUTECTIC_MELT_MIN, MELT_MAX];
   return { A: range, B: range, C: range };
 }
@@ -479,29 +480,32 @@ function buildDynamicButtons(next) {
   return kept.sort((a, b) => b - a).slice(0, 6);
 }
 
-export function setModelTemps(id, patch = {}, changedKey = null) {
-  const model = modelById(id);
+// 调温度：返回带新温度的新模型，原模型不动。共晶模型由熔点推出三元、二元共晶点和温度，再重排相区、等温线和按钮。
+// 旧温度算出的缓存键里带着旧温度，不会被新模型读到；这里顺手清掉，免得拖动滑块时缓存越积越多。
+export function withTemps(model, patch = {}, changedKey = null) {
+  const id = model.id;
   if (id === 'isomorph') {
-    setIsoMelt(patch, changedKey);
-    if (isDefaultTemps('isomorph')) {
-      model.isotherms = DEFAULT_ISOTHERMS.isomorph.slice();
-      model.buttons = DEFAULT_BUTTONS.isomorph.slice();
+    const melt = Object.freeze(nextIsoMelt(model.melt, patch, changedKey));
+    const next = { ...model, melt };
+    if (isDefaultTemps(next)) {
+      next.isotherms = DEFAULT_ISOTHERMS.isomorph.slice();
+      next.buttons = DEFAULT_BUTTONS.isomorph.slice();
     } else {
-      const lo = Math.min(ISO_MELT.A, ISO_MELT.B, ISO_MELT.C);
-      const hi = Math.max(ISO_MELT.A, ISO_MELT.B, ISO_MELT.C);
+      const lo = Math.min(melt.A, melt.B, melt.C);
+      const hi = Math.max(melt.A, melt.B, melt.C);
       const levels = [];
       for (const u of [0.8, 0.6, 0.4, 0.2]) {
         const t = +(lo + (hi - lo) * u).toFixed(2);
         if (t > lo + 0.005 && t < hi - 0.005 && !levels.includes(t)) levels.push(t);
       }
-      model.isotherms = levels;
-      model.buttons = levels.slice();
+      next.isotherms = levels;
+      next.buttons = levels.slice();
     }
-    clearTernaryCaches();
-    return getModelTemps('isomorph');
+    clearMemos();
+    return Object.freeze({ ...next, key: modelKey(next) });
   }
-  const spec = temperatureSpec(id);
-  if (!spec) return null;
+  if (!model.spec) return model;
+  const spec = structuredClone(model.spec);
   for (const key of ['A', 'B', 'C']) {
     if (patch[key] != null && Number.isFinite(Number(patch[key]))) {
       spec[key] = clampTemp(Number(patch[key]), EUTECTIC_MELT_MIN, MELT_MAX);
@@ -517,20 +521,20 @@ export function setModelTemps(id, patch = {}, changedKey = null) {
     spec.edges[k].e = r.x;
     spec.edges[k].t = round3(edge.t + r.dt);
   }
-  const next = getModelTemps(id);
-
-  const useDef = isDefaultTemps(id);
-  const maxE = Math.max(next.ab, next.bc, next.ca);
-  const maxC = Math.max(next.A, next.B, next.C);
+  const next = { ...model, spec };
+  const temps = modelTemps(next);
+  const useDef = isDefaultTemps(next);
+  const maxE = Math.max(temps.ab, temps.bc, temps.ca);
+  const maxC = Math.max(temps.A, temps.B, temps.C);
   spec.top = useDef
     ? 0.7
-    : round3(Math.min(0.96, Math.max(next.te + 0.04, Math.min(maxC - 0.02, maxE + 0.04))));
+    : round3(Math.min(0.96, Math.max(temps.te + 0.04, Math.min(maxC - 0.02, maxE + 0.04))));
 
-  model.te = spec.te;
-  model.summary = modelSummary(id, spec);
-  model.lines = eutecticArrows(spec);
+  next.te = spec.te;
+  next.summary = modelSummary(id, spec);
+  next.lines = eutecticArrows(spec);
   if (id === 'insoluble') {
-    model.regions = [
+    next.regions = [
       region({
         id: 'solid', name: 'α+β+γ', phases: ['α', 'β', 'γ'], kind: '三相', f: 1,
         range: [0, spec.te], open: 'end',
@@ -547,24 +551,11 @@ export function setModelTemps(id, patch = {}, changedKey = null) {
       ...valleyBands('i', spec.te, spec.top),
     ];
   } else if (id === 'limited') {
-    model.regions[0].range = [spec.te, spec.te];
+    next.regions = [{ ...model.regions[0], range: [spec.te, spec.te] }, ...model.regions.slice(1)];
   }
 
-  model.isotherms = useDef ? DEFAULT_ISOTHERMS[id].slice() : buildDynamicIsotherms(next);
-  model.buttons = useDef ? DEFAULT_BUTTONS[id].slice() : buildDynamicButtons(next);
-  clearTernaryCaches();
-  return getModelTemps(id);
-}
-
-export function resetModelTemps(id) {
-  if (id === 'isomorph') {
-    resetIsoMelt();
-    const model = modelById('isomorph');
-    model.isotherms = DEFAULT_ISOTHERMS.isomorph.slice();
-    model.buttons = DEFAULT_BUTTONS.isomorph.slice();
-    clearTernaryCaches();
-    return getModelTemps('isomorph');
-  }
-  const def = id === 'insoluble' ? INSOL_DEFAULT : LIM_DEFAULT;
-  return setModelTemps(id, def, null);
+  next.isotherms = useDef ? DEFAULT_ISOTHERMS[id].slice() : buildDynamicIsotherms(temps);
+  next.buttons = useDef ? DEFAULT_BUTTONS[id].slice() : buildDynamicButtons(temps);
+  clearMemos();
+  return Object.freeze({ ...next, key: modelKey(next) });
 }

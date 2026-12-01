@@ -19,7 +19,7 @@
 | T11 | 测试 | 长审计按 npm 脚本名跳过；有限互溶全量审计没有任何脚本会跑 | 完成 |
 | P3 | 测试 | `npm run verify` 没有奥氏体转变的截图。加截图要在维护者本机重拍基准，按维护规矩在确认合并后统一做 | 待确认 |
 | P4 | 调试钩子 | `stage.__crystal`（暴露识图答案）、`window.__labelStrategy`、`window.__dislocationLabels` 在仓库里没有读者；维护者确认没有外部调用方，已删除 | 完成 |
-| P5 | 三元 core | 模型温度参数与缓存是 `core/ternary.js`、`core/ternary-iso.js` 的模块级可变状态（`setModelTemps`、`setIsoMelt`）。改成显式传参是三元几何的大改，维护规矩要求先确认 | 待确认 |
+| P5 | 三元 core | 模型温度原是模块级可变状态；维护者批准后按 ADR-018 改成不可变模型值，相关旧断言改写为新接口 | 完成 |
 | P6 | 三元 | `core/ternary.js` 按 ADR-016 分成八层文件；`modules/ternary.js` 按 ADR-017 拆成侧栏接线、公共、平面、立体四个文件 | 完成 |
 | P7 | 设计系统 | `--ray`、`--motion` 没有读者；维护者同意删除。`ray-rose` 仍是 `--center` 的色名，保留；`motion-blue` 从 DESIGN.md 删去 | 完成 |
 | P8 | 模块结构 | 超长绘制函数已按 ADR-014、ADR-015 拆完（奥氏体转变、铁碳、三元平面与立体、导出合成），侧栏模板全部移出 `mount`，函数自身行数上限进架构测试。启动页逐帧 `render` 也已拆开，剩下最长的是各 `mount` 的事件接线 | 完成 |

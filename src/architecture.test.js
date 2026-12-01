@@ -194,4 +194,22 @@ describe('架构约束', () => {
     const facade = read('src/core/ternary.js');
     expect(facade.split('\n').filter((line) => line && !line.startsWith('//') && !line.startsWith('export {'))).toEqual([]);
   });
+
+  it('ADR-018 core 没有模块级可变状态：温度在模型值里，不在全局里', () => {
+    // 放行的只有「首次用到才算、之后不变」的无参常量，以及相区 id 的流水号。
+    const allowed = {
+      'src/core/fec.js': ['cachedObstacles'],
+      'src/core/ttt.js': ['cctCache', 'ratesCache'],
+      'src/core/ternary-regions.js': ['fieldSerial'],
+    };
+    const found = sources()
+      .filter((file) => file.startsWith('src/core/'))
+      .flatMap((file) => [...read(file).matchAll(/^(?:export )?let (\w+)/gm)].map((m) => [file, m[1]]))
+      .filter(([file, name]) => !(allowed[file] || []).includes(name))
+      .map(([file, name]) => `${file} ${name}`);
+    expect(found).toEqual([]);
+    for (const file of ['src/core/ternary-models.js', 'src/core/ternary-iso.js']) {
+      expect(read(file), file).not.toMatch(/setModelTemps|resetModelTemps|setIsoMelt|resetIsoMelt|ISO_MELT\b(?!_DEFAULT)/);
+    }
+  });
 });

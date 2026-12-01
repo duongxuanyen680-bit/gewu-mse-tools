@@ -3,7 +3,6 @@
 import {
   amounts,
   horizontal,
-  modelById,
   regionAt,
   toXY,
   isothermCaptions,
@@ -25,11 +24,11 @@ import { isoButterfly, isoLiquidus, isoSolidus, isoTies } from '../core/ternary-
 import { svgArrowHead } from '../core/arrow.js';
 import { cssVar, themeNow } from '../theme.js';
 import { svgEl as el } from '../svg.js';
-import { alloyW, compArea, cornerInk, directionColor, drawPhaseTags, ends, featureInk, gridInk, inkColor, labelBoard, markInk, paintOf, polyPath, primaryCandidates, regionD, relaxGrid, sectionProblems, verticalFillUrl, xyOf, xyzOn } from './ternary-common.js';
+import { alloyW, compArea, cornerInk, currentModel, directionColor, drawPhaseTags, ends, featureInk, gridInk, inkColor, labelBoard, markInk, paintOf, polyPath, primaryCandidates, regionD, relaxGrid, sectionProblems, verticalFillUrl, xyOf, xyzOn } from './ternary-common.js';
 
 export function flatPainter({ state, svg, legend, surfaceZ, shared }) {
   function boundZ(model, w, kind) {
-    const key = `${model.id}:${kind}:${w.map((v) => v.toFixed(5)).join(',')}`;
+    const key = `${model.key}:${kind}:${w.map((v) => v.toFixed(5)).join(',')}`;
     const cached = surfaceZ.get(key);
     if (cached != null) return cached;
     let lo = 0;
@@ -166,7 +165,7 @@ export function flatPainter({ state, svg, legend, surfaceZ, shared }) {
     const tieCol = directionColor();
     const haloCol = cssVar('--stage-cool');
     const isFull = state.isoAnim.full;
-    const bf = isoButterfly(w, isFull ? null : state.T, 44);
+    const bf = isoButterfly(currentModel(state).melt, w, isFull ? null : state.T, 44);
     const [ox, oy] = xyOf(w, scale, origin);
 
     const drawCurveArrow = (pts, color, opacity = 1) => {
@@ -257,8 +256,8 @@ export function flatPainter({ state, svg, legend, surfaceZ, shared }) {
     }
 
     if (!isFull && bf.state?.phase === 'L+α' && bf.state.liquid && bf.state.alpha) {
-      const liqIso = isoLiquidus(state.T);
-      const solIso = isoSolidus(state.T);
+      const liqIso = isoLiquidus(currentModel(state).melt, state.T);
+      const solIso = isoSolidus(currentModel(state).melt, state.T);
       if (liqIso.length === 2) {
         segment(liqIso[0], liqIso[1], scale, origin, {
           stroke: liqCol, 'stroke-width': 1.4, 'stroke-opacity': 0.65, 'stroke-dasharray': '5 3',
@@ -306,7 +305,7 @@ export function flatPainter({ state, svg, legend, surfaceZ, shared }) {
   }
 
   function drawFlat() {
-    const model = modelById(state.id);
+    const model = currentModel(state);
     const ink = inkColor();
     const muted = cssVar('--muted');
     const dir = directionColor();
@@ -387,13 +386,13 @@ export function flatPainter({ state, svg, legend, surfaceZ, shared }) {
     if (model.id === 'isomorph') {
       // 结线常和网格线近乎平行，用 L+α 的描边色和网格分开。
       const tieInk = sectionLineStyle('L+α', null, themeNow()).color;
-      for (const [l, s] of isoTies(state.T)) segment(l, s, isoScale, isoOrigin, { stroke: tieInk, 'stroke-opacity': 0.75, 'stroke-width': 1 });
+      for (const [l, s] of isoTies(currentModel(state).melt, state.T)) segment(l, s, isoScale, isoOrigin, { stroke: tieInk, 'stroke-opacity': 0.75, 'stroke-width': 1 });
       const wIso = alloyW(state);
       if (wIso) {
         const darkIso = themeNow() === 'dark';
         const liqCol = darkIso ? '#7cb8e8' : '#2e6e9e';
         const solCol = cssVar('--plane');
-        const bfIso = isoButterfly(wIso, state.isoAnim.full ? null : state.T, 36);
+        const bfIso = isoButterfly(currentModel(state).melt, wIso, state.isoAnim.full ? null : state.T, 36);
         if (bfIso.liquidWing.length >= 3) {
           svg.appendChild(el('path', { d: polyPath(bfIso.liquidWing, isoScale, isoOrigin, true), fill: liqCol, 'fill-opacity': 0.13 }));
         }
@@ -606,7 +605,7 @@ export function flatPainter({ state, svg, legend, surfaceZ, shared }) {
     drawCompositionGrid(scale, origin);
     const nProj = 28;
     // 匀晶的液相等温线是直线，网格追线会断成短截被滤掉，直接取精确线段。
-    const isoLines = () => (model.isotherms || []).map((t) => ({ t, line: isoLiquidus(t).map(toXY) })).filter((row) => row.line.length);
+    const isoLines = () => (model.isotherms || []).map((t) => ({ t, line: isoLiquidus(currentModel(state).melt, t).map(toXY) })).filter((row) => row.line.length);
     const contours = model.id === 'insoluble' || model.id === 'limited'
       ? liquidArcs(model)
       : model.id === 'isomorph' ? isoLines() : contourLines(relaxGrid(heightGrid(model, 'liquidus', nProj), nProj), nProj, model.isotherms || []);

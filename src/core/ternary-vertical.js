@@ -1,7 +1,6 @@
 // 垂直截面：沿两端成分连线切出的温度–成分图，相区名的排布。
 import { memo } from './memo.js';
 import { toXY } from './ternary-geometry.js';
-import { INSOL_SPEC, LIM_SPEC } from './ternary-models.js';
 import { SECTION_STEP, dropSpikes, eventsOf, featureMarks, fillGaps, fourPhaseSpans, horizontal, intervalsAt, lidsOf, lineName, linkBounds, pinCornerMelting, regionAt, screenLength, sectionCell, sectionTemps, verticalCache } from './ternary-regions.js';
 
 const CLEAR_GAP = 16;
@@ -22,12 +21,6 @@ export function verticalLegend(model, p1, p2) {
   return names;
 }
 
-function specOf(model) {
-  if (model.id === 'insoluble') return INSOL_SPEC;
-  if (model.id === 'limited') return LIM_SPEC;
-  return null;
-}
-
 function uniqueTemps(temps) {
   const sorted = temps.filter((t) => t >= -1e-8 && t <= 1 + 1e-8).sort((a, b) => a - b);
   const out = [];
@@ -40,7 +33,7 @@ function uniqueTemps(temps) {
 
 // 截面和单变谷线的交点温度。两条液相线要共用这个顶点，不能停在相邻采样档上。
 function valleyCrossTemps(model, p1, p2) {
-  const spec = specOf(model);
+  const spec = model.spec;
   if (!spec) return [];
   const dP = p2.map((v, i) => v - p1[i]);
   const out = [];
@@ -113,7 +106,7 @@ function densifyClosures(model, p1, p2, temps) {
 }
 
 export function verticalSection(model, p1, p2) {
-  const key = `${model.id}:${p1.map((v) => v.toFixed(4)).join(',')}:${p2.map((v) => v.toFixed(4)).join(',')}`;
+  const key = `${model.key}:${p1.map((v) => v.toFixed(4)).join(',')}:${p2.map((v) => v.toFixed(4)).join(',')}`;
   const cached = verticalCache.get(key);
   if (cached) return cached;
   const temps = densifyClosures(model, p1, p2, uniqueTemps([...sectionTemps(model), ...valleyCrossTemps(model, p1, p2)]));
@@ -715,7 +708,7 @@ function layoutSectionLabels(model, p1, p2) {
 }
 
 export function sectionLabels(model, p1, p2) {
-  const key = `${model.id}|${p1.join()}|${p2.join()}`;
+  const key = `${model.key}|${p1.join()}|${p2.join()}`;
   const cached = labelCache.get(key);
   if (cached) return cached;
   const items = layoutSectionLabels(model, p1, p2);

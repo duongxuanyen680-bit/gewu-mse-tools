@@ -26,7 +26,6 @@ import {
   legendNamesFor,
   legendTitle,
   formatVolumeTemperature,
-  temperatureSpec,
   verticalPlaneLines,
   volumeSampleKnots,
   verticalSection,
@@ -908,7 +907,7 @@ describe('三元相图知识', () => {
     const onAb = (fromA, s) => (fromA ? [1 - s, s, 0] : [s, 1 - s, 0]);
     for (const id of ['insoluble', 'limited']) {
       const model = modelById(id);
-      const spec = temperatureSpec(id);
+      const spec = modelById(id).spec;
       const edge = spec.edges.ab;
       const branches = [
         { fromA: true, Tm: spec.A, sE: edge.e[1], name: 'A' },
@@ -938,11 +937,11 @@ describe('三元相图知识', () => {
   });
 
   it('温度规格改一处，特征点和体积结点一起变', () => {
-    const spec = temperatureSpec('insoluble');
+    const spec = modelById('insoluble').spec;
     const model = MODELS.find((item) => item.id === 'insoluble');
     const savedTe = spec.te;
     const savedEdge = spec.edges.ab.t;
-    const limited = temperatureSpec('limited');
+    const limited = modelById('limited').spec;
     const savedTop = limited.top;
     try {
       spec.te = savedTe + 0.013;

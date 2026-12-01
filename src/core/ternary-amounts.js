@@ -1,7 +1,7 @@
 // 杠杆与冷却：给定成分和温度的相组成、结线，以及冷却经过的各阶段。
 import { isoTie } from './ternary-iso.js';
 import { A, B, C, barycentric, contains, interior, lever, toXY } from './ternary-geometry.js';
-import { INSOL_SPEC, LIM_SPEC, coolPhases } from './ternary-models.js';
+import { coolPhases } from './ternary-models.js';
 import { featureMarks, horizontal, mixPoint, regionAt } from './ternary-regions.js';
 
 function clamp01(x) {
@@ -99,7 +99,7 @@ export function amounts(model, w, T) {
     return { name: hit.name, fractions };
   }
   if (model.id === 'isomorph' && hit.name === 'L+α') {
-    const tie = isoTie(w, T);
+    const tie = isoTie(model.melt, w, T);
     return { name: hit.name, fractions: tie ? tie.fractions : null, tie: tie ? [tie.liquid, tie.alpha] : null };
   }
   if (hit.phases.length === 2 && hit.phases.includes('L')) {
@@ -264,8 +264,7 @@ function binaryReactions(model) {
     t: edge.t,
     name: key === 'ab' ? 'L→α+β' : key === 'bc' ? 'L→β+γ' : 'L→α+γ',
   }));
-  if (model.id === 'insoluble') return eutectic(INSOL_SPEC);
-  if (model.id === 'limited') return eutectic(LIM_SPEC);
+  if (model.id === 'insoluble' || model.id === 'limited') return eutectic(model.spec);
   return [];
 }
 

@@ -7,10 +7,9 @@ import {
   modelById,
   regionAt,
   fromXY,
-  getModelTemps,
+  modelTemps,
   getModelTempBounds,
-  setModelTemps,
-  resetModelTemps,
+  withTemps,
   isDefaultTemps,
   sectionPreset,
   snapPercent,
@@ -24,7 +23,7 @@ import { isoButterfly } from '../core/ternary-iso.js';
 import { stageTools, tool } from '../ui.js';
 import { cssVar, onTheme } from '../theme.js';
 import { svgEl as el } from '../svg.js';
-import { PICK, alloyW, bindCompositionFields, compArea, cornerInk, createTernaryView, directionColor, ends, formatCoolingSpan, inkColor, invalidateUiCaches, paintOf, percentText, polyPath, sectionProblems, spaceMeta, wholePercents, xyOf } from './ternary-common.js';
+import { PICK, alloyW, bindCompositionFields, compArea, cornerInk, createTernaryView, currentModel, directionColor, ends, formatCoolingSpan, inkColor, invalidateUiCaches, paintOf, percentText, polyPath, sectionProblems, spaceMeta, wholePercents, xyOf } from './ternary-common.js';
 import { flatPainter } from './ternary-flat.js';
 import { spacePainter } from './ternary-space.js';
 // 侧栏的静态骨架。内容由 syncSide 等函数按状态填。模板里的缩进原样保留。
@@ -156,6 +155,7 @@ export async function mount(stage, side) {
   stage.append(badge, legend, tools, dragHud);
   const state = {
     id: 'insoluble',
+    models: Object.fromEntries(MODELS.map((model) => [model.id, model])),
     mode: 'space',
     T: 0.75,
     cut: false,
@@ -194,6 +194,12 @@ export async function mount(stage, side) {
   const { drawFlat, drawCompositionGrid } = flatPainter({ state, svg, legend, surfaceZ, shared: flatShared });
   const space = spacePainter({ state, view, stage, badge, legend, side });
   const { drawSpace, clearRoot, updateSpaceIsoOverlay } = space;
+
+  // 改当前模型的温度：换成带新温度的模型，返回实际采用的温度（越界会被夹住）。
+  function setTemps(patch, key) {
+    state.models[state.id] = withTemps(currentModel(state), patch, key);
+    return modelTemps(currentModel(state));
+  }
 
   function flushAllCaches() {
     invalidateUiCaches();
@@ -304,7 +310,7 @@ export async function mount(stage, side) {
       if (problem.ends.includes(name)) node.setAttribute('aria-invalid', 'true');
       else node.removeAttribute('aria-invalid');
     }
-    const model = modelById(state.id);
+    const model = currentModel(state);
     const section = horizontal(model, state.T);
     const listed = new Map();
     for (const item of section) {
@@ -503,7 +509,7 @@ export async function mount(stage, side) {
     const paramList = side.querySelector('#param-list');
     const resetBtn = side.querySelector('#param-reset');
     if (!paramList || !resetBtn) return;
-    const temps = getModelTemps(state.id);
+    const temps = modelTemps(currentModel(state));
     if (!temps) return;
     const bounds = getModelTempBounds(state.id);
     const fields = ['A', 'B', 'C'].map((key) => ({ key, label: `${key} 熔点 T${key}`, min: bounds[key][0], max: bounds[key][1] }));
@@ -524,7 +530,7 @@ export async function mount(stage, side) {
         if (val) val.textContent = temps[f.key].toFixed(2);
       }
     }
-    resetBtn.disabled = isDefaultTemps(state.id);
+    resetBtn.disabled = isDefaultTemps(currentModel(state));
   }
 
   function stopIsoAnim() {
@@ -570,7 +576,7 @@ export async function mount(stage, side) {
       return n < 0 ? `−${Math.abs(n).toFixed(1)}°` : `${n.toFixed(1)}°`;
     };
     const isFull = state.isoAnim.full;
-    const bf = isoButterfly(w, isFull ? null : state.T, 44);
+    const bf = isoButterfly(currentModel(state).melt, w, isFull ? null : state.T, 44);
     if (isFull) {
       phaseEl.textContent = `完整蝴蝶 · ${bf.start.toFixed(2)} → ${bf.end.toFixed(2)} · 总偏转 ${fmtDeg(bf.totalRotationDeg)}`;
     } else {
@@ -633,7 +639,7 @@ export async function mount(stage, side) {
       stopIsoAnim();
       return;
     }
-    const span = isoButterfly(w, null, 24);
+    const span = isoButterfly(currentModel(state).melt, w, null, 24);
     const dt = state.isoAnim.lastTs ? Math.min(0.05, Math.max(0, (ts - state.isoAnim.lastTs) / 1000)) : 0.016;
     state.isoAnim.lastTs = ts;
     const totalSpan = Math.max(0.04, span.start - span.end);
@@ -642,7 +648,7 @@ export async function mount(stage, side) {
     state.T = Math.round(nextT * 10000) / 10000;
     side.querySelector('#temp').value = String(state.T);
     side.querySelector('#temp-out').textContent = state.T.toFixed(2);
-    syncCoolingPath(modelById(state.id));
+    syncCoolingPath(currentModel(state));
     if (state.mode === 'space') {
       if (state.cut) drawSpace();
       else {
@@ -672,7 +678,7 @@ export async function mount(stage, side) {
     if (state.id !== 'isomorph') return;
     const w = alloyW(state);
     if (!w) return;
-    const span = isoButterfly(w, null, 24);
+    const span = isoButterfly(currentModel(state).melt, w, null, 24);
     state.isoAnim.full = false;
     if (forceRestart || state.T >= span.start - 1e-4 || state.T <= span.end + 1e-4) {
       state.T = span.start;
@@ -701,7 +707,7 @@ export async function mount(stage, side) {
     state.preset = null;
     state.vertPick = null;
     fillEnds();
-    drawPicker(modelById(state.id));
+    drawPicker(currentModel(state));
     syncPreset();
     queueRender();
   }
@@ -764,14 +770,14 @@ export async function mount(stage, side) {
     if (!input) return;
     stopIsoAnim();
     const key = input.dataset.pkey;
-    setModelTemps(state.id, { [key]: Number(input.value) }, key);
+    setTemps({ [key]: Number(input.value) }, key);
     flushAllCaches();
     syncParamBox();
     queueRender();
   });
   side.querySelector('#param-reset').addEventListener('click', () => {
     stopIsoAnim();
-    resetModelTemps(state.id);
+    state.models[state.id] = modelById(state.id);
     flushAllCaches();
     render();
   });
@@ -849,7 +855,7 @@ export async function mount(stage, side) {
     state.vertPick = null;
     applyPreset();
     syncPreset();
-    drawPicker(modelById(state.id));
+    drawPicker(currentModel(state));
     queueRender();
   });
   const tri = side.querySelector('#vtri');
@@ -953,7 +959,7 @@ export async function mount(stage, side) {
     const p1 = new THREE.Vector3(dragPos[0], dragPos[1], dragPos[2] + 0.1).project(view.camera);
     const pxPerUpZ = ((p1.y - p0.y) * rect.height) / 2;
     const dzPerUpPx = (0.1 / Math.max(12, Math.abs(pxPerUpZ))) * Math.sign(pxPerUpZ || 1);
-    const startT = getModelTemps(state.id)?.[dragKey] ?? dragPos[2];
+    const startT = modelTemps(currentModel(state))?.[dragKey] ?? dragPos[2];
     view.controls.enabled = false;
     state.activeDrag = { key: dragKey, label: dragLabel, startY: e.clientY, startT, dzPerUpPx, pointerId: e.pointerId };
     state.hoveredKey = dragKey;
@@ -966,7 +972,7 @@ export async function mount(stage, side) {
       e.stopImmediatePropagation();
       const drag = state.activeDrag;
       const raw = drag.startT + (drag.startY - e.clientY) * drag.dzPerUpPx;
-      const res = setModelTemps(state.id, { [drag.key]: raw }, drag.key);
+      const res = setTemps({ [drag.key]: raw }, drag.key);
       flushAllCaches();
       const val = res?.[drag.key] ?? raw;
       showDragHud(e, `${drag.label} = ${val.toFixed(2)}`);

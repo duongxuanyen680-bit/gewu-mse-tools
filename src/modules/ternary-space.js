@@ -6,9 +6,8 @@ import {
   phaseVolumes,
   volumeTemperatureSpan,
   formatVolumeTemperature,
-  modelById,
   toXY,
-  getModelTemps,
+  modelTemps,
   compositionGrid,
   verticalPlaneLines,
   sectionLineStyle,
@@ -23,7 +22,7 @@ import { isoButterfly, isoLiquidus, isoSolidus } from '../core/ternary-iso.js';
 import { disposeTree, lineGeom, meshArrow } from '../scene.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cssVar, themeNow } from '../theme.js';
-import { TAG_INK, alloyW, cOf, clearPlaneLabel, compArea, cornerInk, directionColor, ends, featureInk, gridInk, inkColor, markInk, paintColor, paintOf, ringCentroid, spaceMeta } from './ternary-common.js';
+import { TAG_INK, alloyW, cOf, clearPlaneLabel, compArea, cornerInk, currentModel, directionColor, ends, featureInk, gridInk, inkColor, markInk, paintColor, paintOf, ringCentroid, spaceMeta } from './ternary-common.js';
 export function spacePainter({ state, view, stage, badge, legend, side }) {
   let root = null;
 
@@ -192,7 +191,7 @@ export function spacePainter({ state, view, stage, badge, legend, side }) {
   }
 
   function drawSpace() {
-    const model = modelById(state.id);
+    const model = currentModel(state);
     clearRoot();
     root = new THREE.Group();
     const ink = inkColor();
@@ -245,7 +244,7 @@ export function spacePainter({ state, view, stage, badge, legend, side }) {
     drawable.sort((a, b) => midY(b) - midY(a));
     drawable.forEach((shell, index) => paintShell(shell, index + 2));
     const span = volumeTemperatureSpan(shells, state.selected);
-    const temps = getModelTemps(state.id);
+    const temps = modelTemps(currentModel(state));
     const lowL = model.te ?? Math.min(temps.A, temps.B, temps.C);
     state.spaceSpan = formatVolumeTemperature(span) || (state.selected === 'L' ? `${lowL.toFixed(2)}–1.00` : '');
     for (const [p, q] of compositionGrid()) {
@@ -452,7 +451,7 @@ export function spacePainter({ state, view, stage, badge, legend, side }) {
     const solCol = cssVar('--plane');
     const tieCol = directionColor();
     const isFull = state.isoAnim.full;
-    const bf = isoButterfly(w, isFull ? null : state.T, 40);
+    const bf = isoButterfly(currentModel(state).melt, w, isFull ? null : state.T, 40);
     const [ox, oy] = toXY(w);
 
     // 合金垂直冷却柱与当前温度点（transparent + 高 renderOrder 确保穿透半透明两相壳体可见）
@@ -515,7 +514,7 @@ export function spacePainter({ state, view, stage, badge, legend, side }) {
 
     if (!isFull && bf.state?.phase === 'L+α' && bf.state.liquid && bf.state.alpha) {
       const zNow = state.T;
-      for (const [seg, col] of [[isoLiquidus(zNow), liqCol], [isoSolidus(zNow), solCol]]) {
+      for (const [seg, col] of [[isoLiquidus(currentModel(state).melt, zNow), liqCol], [isoSolidus(currentModel(state).melt, zNow), solCol]]) {
         if (seg.length !== 2) continue;
         const isoLine = lineGeom(seg.map((p) => [...toXY(p), zNow + 0.004]), col, { dashed: true });
         isoLine.material.transparent = true;

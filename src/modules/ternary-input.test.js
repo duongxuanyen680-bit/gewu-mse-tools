@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { weightsFromPercent } from '../core/ternary.js';
-import { bindCompositionFields } from './ternary.js';
+import { bindCompositionFields } from './ternary-common.js';
 
 // REVIEW-827 L1296–1300。三项之和已经是 100 时，不等到失焦就要清掉错误并给出冷却顺序。
 describe('合金和截面输入', () => {

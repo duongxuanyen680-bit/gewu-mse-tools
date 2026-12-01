@@ -4,7 +4,7 @@ import globals from 'globals';
 // 分层（见 docs/architecture/ADR.md ADR-006）：
 //   src/core      纯计算。不碰 DOM，不引 three，不引 core 以外的文件。
 //   src/*.js      壳层与公共基础（scene、svg、theme、ui、export、marks、registry、main、launch）。
-//   src/modules   各教学模块。只引 core 和公共基础，不引壳层，不互相引用。
+//   src/modules   各教学模块。只引 core 和公共基础，不引壳层，不互相引用；一个模块可拆成同名前缀的几个文件。
 const DOM_GLOBALS = ['window', 'document', 'localStorage', 'getComputedStyle', 'matchMedia', 'requestAnimationFrame', 'ResizeObserver']
   .map((name) => ({ name, message: 'src/core 是纯计算，不碰 DOM。' }));
 
@@ -33,16 +33,17 @@ export default [
       ] }],
     },
   },
-  {
-    files: ['src/modules/**/*.js'],
-    ignores: ['src/modules/**/*.test.js'],
+  // 模块可以拆成同名前缀的几个文件（fec.js + fec-micro.js，ternary.js + ternary-*.js）。同一家的文件互相可引，别家的不行。
+  ...['fec', 'ternary', null].map((family) => ({
+    files: family ? [`src/modules/${family}.js`, `src/modules/${family}-*.js`] : ['src/modules/**/*.js'],
+    ignores: ['src/modules/**/*.test.js', ...(family ? [] : ['src/modules/fec.js', 'src/modules/fec-*.js', 'src/modules/ternary.js', 'src/modules/ternary-*.js'])],
     rules: {
       'no-restricted-imports': ['error', { patterns: [
         { group: ['../main.js', '../registry.js', '../launch.js', '../launch-cloud.js'], message: '模块不引壳层。' },
-        { group: ['./*', '!./fec-micro.js'], message: '模块之间不互相引用。' },
+        { group: ['./*', ...(family ? [`!./${family}-*.js`] : [])], message: '模块之间不互相引用。' },
       ] }],
     },
-  },
+  })),
   {
     files: ['src/scene.js', 'src/svg.js', 'src/theme.js', 'src/ui.js', 'src/notation.js', 'src/export.js', 'src/marks.js'],
     rules: {

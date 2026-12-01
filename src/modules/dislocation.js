@@ -168,6 +168,46 @@ function writeVectorInputs(side, key, line) {
   set('n', line.n);
 }
 
+// 侧栏骨架，两条位错的输入框按初始设定填好。模板里的缩进原样保留。
+function sidebarHtml(state) {
+  return `
+    <h2>位错交割</h2>
+    <section>
+      <div class="sec-title">交割情形</div>
+      <div class="seg" id="presets"></div>
+    </section>
+    <section class="readout" aria-live="polite">
+      <div class="stat" id="stats"></div>
+      <p class="hint" id="axes"></p>
+    </section>
+    <section>
+      <div class="field-head">
+        <label class="sec-title" for="prog">进度与运动位错</label>
+        <output id="prog-out">100%</output>
+      </div>
+      <div class="seg small cols-2" id="mover" role="group" aria-label="选择运动切过的位错">
+        <button type="button" data-move="a" aria-pressed="true">XY 运动</button>
+        <button type="button" data-move="b" aria-pressed="false">AB 运动</button>
+      </div>
+      <div class="w-pair play-pair">
+        <button type="button" class="choice" id="play" aria-pressed="false">播放</button>
+        <input id="prog" type="range" min="0" max="1" step="0.001" value="1" />
+      </div>
+    </section>
+    <p class="prose" id="blurb"></p>
+    <section>
+      <div class="sec-title">自己设定两条位错</div>
+      <div class="seg small cols-2" id="custom-mode" role="group" aria-label="位错设定方式">
+        <button type="button" data-mode="slip" aria-pressed="true">按滑移面 + b</button>
+        <button type="button" data-mode="line" aria-pressed="false">按位错线 ξ + b</button>
+      </div>
+      <p class="hint" id="custom-hint">输入滑移面 (hkl) 与面内柏氏矢量 [uvw]，自动推导位错线 ξ。翻转 ξ 正负向不改变扭折或割阶类型。</p>
+      <p class="error" id="err" role="alert"></p>
+      <div id="cards" class="vec-cards">${fields(state.a, 'a')}${fields(state.b, 'b')}</div>
+    </section>
+  `;
+}
+
 export async function mount(stage, side) {
   const view = createView(stage, {
     target: [0, 0, 0.15],
@@ -205,42 +245,7 @@ export async function mount(stage, side) {
     },
   };
 
-  side.innerHTML = `
-    <h2>位错交割</h2>
-    <section>
-      <div class="sec-title">交割情形</div>
-      <div class="seg" id="presets"></div>
-    </section>
-    <section class="readout" aria-live="polite">
-      <div class="stat" id="stats"></div>
-      <p class="hint" id="axes"></p>
-    </section>
-    <section>
-      <div class="field-head">
-        <label class="sec-title" for="prog">进度与运动位错</label>
-        <output id="prog-out">100%</output>
-      </div>
-      <div class="seg small cols-2" id="mover" role="group" aria-label="选择运动切过的位错">
-        <button type="button" data-move="a" aria-pressed="true">XY 运动</button>
-        <button type="button" data-move="b" aria-pressed="false">AB 运动</button>
-      </div>
-      <div class="w-pair play-pair">
-        <button type="button" class="choice" id="play" aria-pressed="false">播放</button>
-        <input id="prog" type="range" min="0" max="1" step="0.001" value="1" />
-      </div>
-    </section>
-    <p class="prose" id="blurb"></p>
-    <section>
-      <div class="sec-title">自己设定两条位错</div>
-      <div class="seg small cols-2" id="custom-mode" role="group" aria-label="位错设定方式">
-        <button type="button" data-mode="slip" aria-pressed="true">按滑移面 + b</button>
-        <button type="button" data-mode="line" aria-pressed="false">按位错线 ξ + b</button>
-      </div>
-      <p class="hint" id="custom-hint">输入滑移面 (hkl) 与面内柏氏矢量 [uvw]，自动推导位错线 ξ。翻转 ξ 正负向不改变扭折或割阶类型。</p>
-      <p class="error" id="err" role="alert"></p>
-      <div id="cards" class="vec-cards">${fields(state.a, 'a')}${fields(state.b, 'b')}</div>
-    </section>
-  `;
+  side.innerHTML = sidebarHtml(state);
   const badge = document.createElement('div');
   badge.className = 'plate';
   badge.innerHTML = '<strong>位错交割</strong><span id="disl-plate-meta"></span>';

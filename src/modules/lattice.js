@@ -94,12 +94,9 @@ function octText(metrics) {
   return `${bccOctahedral100Text(along100.ratio)} / ${fmt(along110.ratio, 3)}`;
 }
 
-export async function mount(stage, side) {
-  let type = 'bcc';
-  const show = { ...DEFAULT_SHOW };
-  let radius = DISPLAY_RADIUS.value;
-
-  side.innerHTML = `
+// 侧栏骨架，半径滑块按初始值填好。模板里的缩进原样保留。
+function sidebarHtml(radius) {
+  return `
     <h2>点阵与间隙</h2>
     <div class="seg cols-3" id="lat-kind" role="group" aria-label="点阵类型"></div>
     <section class="readout" aria-live="polite">
@@ -121,6 +118,14 @@ export async function mount(stage, side) {
     </section>
     <p class="prose" id="lat-note"></p>
   `;
+}
+
+export async function mount(stage, side) {
+  let type = 'bcc';
+  const show = { ...DEFAULT_SHOW };
+  let radius = DISPLAY_RADIUS.value;
+
+  side.innerHTML = sidebarHtml(radius);
 
   const kind = side.querySelector('#lat-kind');
   for (const id of ['bcc', 'fcc', 'hcp']) {

@@ -251,36 +251,8 @@ function tag(text, color, scale) {
   return sprite;
 }
 
-export async function mount(stage, side) {
-  const view = createView(stage, {
-    target: [0, 0, 0],
-    position: [2.45, 3.05, 1.9],
-    projection: 'ortho',
-    orthoSize: 3.25,
-    zoom: 1.38,
-    label: '晶面与晶向三维晶胞模型',
-    controls: { enablePan: false, rotateSpeed: 0.72, zoomSpeed: 0.85 },
-    lights: crystalLights(),
-  });
-
-  const dotGeom = new THREE.SphereGeometry(1, 18, 12);
-  let root = null;
-  const state = {
-    workflow: 'draw',
-    kind: 'plane',
-    system: 'cubic',
-    auto: true,
-    pose: 'ref',
-    correct: 0,
-    total: 0,
-    streak: 0,
-    number: 0,
-    secret: null,
-    revealed: false,
-    recent: [],
-  };
-
-  side.innerHTML = `
+// 侧栏的静态骨架。模板里的缩进原样保留。
+const SIDEBAR_HTML = `
     <h2>晶面与晶向</h2>
     <section>
       <div class="sec-title">学习方式</div>
@@ -355,6 +327,37 @@ export async function mount(stage, side) {
     </section>
     <p class="error" id="err" role="alert"></p>
   `;
+
+export async function mount(stage, side) {
+  const view = createView(stage, {
+    target: [0, 0, 0],
+    position: [2.45, 3.05, 1.9],
+    projection: 'ortho',
+    orthoSize: 3.25,
+    zoom: 1.38,
+    label: '晶面与晶向三维晶胞模型',
+    controls: { enablePan: false, rotateSpeed: 0.72, zoomSpeed: 0.85 },
+    lights: crystalLights(),
+  });
+
+  const dotGeom = new THREE.SphereGeometry(1, 18, 12);
+  let root = null;
+  const state = {
+    workflow: 'draw',
+    kind: 'plane',
+    system: 'cubic',
+    auto: true,
+    pose: 'ref',
+    correct: 0,
+    total: 0,
+    streak: 0,
+    number: 0,
+    secret: null,
+    revealed: false,
+    recent: [],
+  };
+
+  side.innerHTML = SIDEBAR_HTML;
 
   const badge = document.createElement('div');
   badge.className = 'plate';

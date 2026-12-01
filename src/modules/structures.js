@@ -156,6 +156,44 @@ export function sceneOf(id, n) {
   };
 }
 
+// 侧栏的静态骨架。模板里的缩进原样保留。
+const SIDEBAR_HTML = `
+    <h2>典型结构</h2>
+    <div class="seg cols-2" id="kind">
+      <button type="button" data-kind="atomic" aria-pressed="true">原子</button>
+      <button type="button" data-kind="ionic" aria-pressed="false">离子</button>
+    </div>
+    <section>
+      <div class="sec-title">结构库</div>
+      <div class="pick-list" id="list"></div>
+    </section>
+    <section class="readout" aria-live="polite">
+      <div class="stat" id="meta"></div>
+    </section>
+    <section>
+      <div class="sec-title">显示</div>
+      <div class="row">
+        <button type="button" class="choice" id="repeat">1×1×1</button>
+        <button type="button" class="choice" id="bonds" aria-pressed="true">近邻连接</button>
+      </div>
+    </section>
+    <section>
+      <div class="field-head">
+        <label class="sec-title" for="radius">原子显示半径</label>
+        <output id="radius-out">×1.00</output>
+      </div>
+      <input id="radius" type="range" min="${VIEW_LIMITS.radiusMin}" max="${VIEW_LIMITS.radiusMax}" step="0.05" value="1" />
+    </section>
+    <section>
+      <div class="field-head">
+        <label class="sec-title" for="atom-pick">点选原子</label>
+      </div>
+      <select id="atom-pick"></select>
+    </section>
+    <p class="prose" id="blurb"></p>
+    <p id="mp" class="note"></p>
+  `;
+
 export async function mount(stage, side) {
   let frustum = 3.4;
   const view = createView(stage, {
@@ -195,42 +233,7 @@ export async function mount(stage, side) {
   const tools = stageTools(spin, reset);
   stage.append(badge, legend, tools);
 
-  side.innerHTML = `
-    <h2>典型结构</h2>
-    <div class="seg cols-2" id="kind">
-      <button type="button" data-kind="atomic" aria-pressed="true">原子</button>
-      <button type="button" data-kind="ionic" aria-pressed="false">离子</button>
-    </div>
-    <section>
-      <div class="sec-title">结构库</div>
-      <div class="pick-list" id="list"></div>
-    </section>
-    <section class="readout" aria-live="polite">
-      <div class="stat" id="meta"></div>
-    </section>
-    <section>
-      <div class="sec-title">显示</div>
-      <div class="row">
-        <button type="button" class="choice" id="repeat">1×1×1</button>
-        <button type="button" class="choice" id="bonds" aria-pressed="true">近邻连接</button>
-      </div>
-    </section>
-    <section>
-      <div class="field-head">
-        <label class="sec-title" for="radius">原子显示半径</label>
-        <output id="radius-out">×1.00</output>
-      </div>
-      <input id="radius" type="range" min="${VIEW_LIMITS.radiusMin}" max="${VIEW_LIMITS.radiusMax}" step="0.05" value="1" />
-    </section>
-    <section>
-      <div class="field-head">
-        <label class="sec-title" for="atom-pick">点选原子</label>
-      </div>
-      <select id="atom-pick"></select>
-    </section>
-    <p class="prose" id="blurb"></p>
-    <p id="mp" class="note"></p>
-  `;
+  side.innerHTML = SIDEBAR_HTML;
 
   const state = { id: 'diamond', kind: 'atomic', n: 1, bonds: true, scale: 1, picked: null };
   let atomMeshes = [];

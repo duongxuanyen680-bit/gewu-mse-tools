@@ -43,7 +43,7 @@ index.html ──► src/main.js（壳层）
 
 ## 模块契约
 
-`mount(stage, side)` 往两个容器里建内容，返回 `{ destroy?, capture? }`。`stage`、`side` 归壳层，换模块时由壳层清空。`destroy()` 只释放监听、计时器、观察器和 GPU 资源。`capture()` 返回画布或 SVG，壳层负责叠图名牌、图例和水印后导出。
+`mount(stage, side)` 往两个容器里建内容，返回 `{ destroy?, capture? }`。侧栏骨架是模块顶层的 `SIDEBAR_HTML`（或 `sidebarHtml(初值)`），`mount` 只做接线。`stage`、`side` 归壳层，换模块时由壳层清空。`destroy()` 只释放监听、计时器、观察器和 GPU 资源。`capture()` 返回画布或 SVG，壳层负责叠图名牌、图例和水印后导出。
 
 ## 状态归属
 

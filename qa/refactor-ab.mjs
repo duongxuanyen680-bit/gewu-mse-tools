@@ -2,7 +2,7 @@
 // 加 --pixels 再比画面像素（三维模块用）。拆函数、搬代码这类不该改变行为的改动，必须逐步完全一致。
 //
 //   node qa/refactor-ab.mjs <脚本> [--base <提交，缺省 HEAD>] [--pixels]
-//   脚本：launch、stereo、dislocation、crystal、structures、lattice、ternary-space、ternary、fe-c、ttt
+//   脚本：ternary-temps、launch、stereo、dislocation、crystal、structures、lattice、ternary-space、ternary、fe-c、ttt
 //
 // 基准提交检出到临时 worktree，跑完删掉。页面里的 Math.random 和 Date 固定，随机出题的模块也可复现。
 // 通用脚本（generic）逐个点侧栏按钮，跳过会启动动画的按钮（播放、自转），动画进度跟时间有关，无法逐步比较。
@@ -38,6 +38,23 @@ const generic = (n) => [
   ['narrow', (p) => p.setViewportSize({ width: 390, height: 800 })],
 ];
 const SCRIPTS = {
+  // 三元调温度：各模型改组元熔点后看各个画面，换模型再换回来，温度要各自留住，最后恢复默认。
+  'ternary-temps': [
+    ['load', async () => {}],
+    ...['insoluble', 'limited', 'isomorph'].flatMap((id) => [
+      ['m-' + id, (p) => p.selectOption('#model', id)],
+      ...[['A', 0.8], ['B', 0.95], ['C', 0.75]].map(([key, v]) => [id + key, (p) => p.$eval(`[data-pkey="${key}"]`, (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, v)]),
+      ...['space', 'iso', 'proj', 'vert'].map((view) => [id + view, (p) => p.$eval(`#modes button[data-view="${view}"]`, (e) => e.click())]),
+      [id + 'cut', (p) => p.$eval('#modes button[data-view="space"]', (e) => e.click()).then(() => p.$eval('#cut', (e) => e.click()))],
+      ...[0.85, 0.5, 0.2].map((T) => [id + 'T' + T, (p) => p.$eval('#temp', (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, T)]),
+      [id + 'uncut', (p) => p.$eval('#cut', (e) => e.click())],
+    ]),
+    ['back-insoluble', (p) => p.selectOption('#model', 'insoluble')],
+    ['back-iso', (p) => p.$eval('#modes button[data-view="iso"]', (e) => e.click())],
+    ['reset', (p) => p.$eval('#param-reset', (e) => e.click())],
+    ['back-limited', (p) => p.selectOption('#model', 'limited')],
+    ['limited-proj', (p) => p.$eval('#modes button[data-view="proj"]', (e) => e.click())],
+  ],
   // 启动页：用户要求少动效时每帧是静止的定格，逐像素可比。
   launch: [
     ['load', async () => {}],
@@ -150,6 +167,12 @@ if (git('worktree', 'add', '--detach', baseRoot, baseRef).status !== 0) process.
 symlinkSync(path.join(repo, 'node_modules'), path.join(baseRoot, 'node_modules'));
 const roots = [baseRoot, repo];
 const out = [];
+const cleanup = () => {
+  git('worktree', 'remove', '--force', baseRoot);
+  rmSync(baseRoot, { recursive: true, force: true });
+};
+process.on('uncaughtException', (err) => { console.error(err.message); cleanup(); process.exit(1); });
+process.on('unhandledRejection', (err) => { console.error(err?.message || err); cleanup(); process.exit(1); });
 const browser = await chromium.launch({ executablePath: CHROME, args: chromeArgs() });
 let port = 5401;
 for (const root of roots) {
@@ -168,11 +191,15 @@ for (const root of roots) {
   p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(`http://127.0.0.1:${port}/`);
   await p.evaluate(() => localStorage.setItem('lattice-bench-theme', 'light'));
-  await p.goto(`http://127.0.0.1:${port}/#${mod === 'launch' ? '' : mod.replace(/-space$/, '')}`, { waitUntil: 'networkidle' });
+  await p.goto(`http://127.0.0.1:${port}/#${mod === 'launch' ? '' : mod.replace(/-(space|temps)$/, '')}`, { waitUntil: 'networkidle' });
   await p.waitForTimeout(800);
   const snaps = [];
   for (const [name, fn] of steps) {
-    await fn(p);
+    try {
+      await fn(p);
+    } catch (err) {
+      throw new Error(`第 ${snaps.length + 1} 步「${name}」出错（${root === repo ? '当前' : '基准'}）：${err.message.split('\n')[0]}`);
+    }
     await p.waitForTimeout(250);
     const png = PIXELS ? PNG.sync.read(await p.locator(mod === 'launch' ? '#launch' : '#stage').screenshot()) : null;
     snaps.push([name, (await p.evaluate(() => document.querySelector("#stage").outerHTML + "\n" + document.querySelector("#side").outerHTML)).replace(/ tick"/g, "\""), png]);
@@ -182,8 +209,7 @@ for (const root of roots) {
   await ctx.close(); await server.close(); port += 1;
 }
 await browser.close();
-git('worktree', 'remove', '--force', baseRoot);
-rmSync(baseRoot, { recursive: true, force: true });
+cleanup();
 let bad = 0;
 for (let i = 0; i < steps.length; i += 1) {
   const [name, a, pa] = out[0][i]; const b = out[1][i][1]; const pb = out[1][i][2];

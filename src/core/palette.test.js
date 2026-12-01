@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FEC_BAND, FEC_FILL, PHASE } from './palette.js';
+import { FEC_BAND, FEC_FILL } from './palette.js';
 import { CATALOG, TYPICAL, realize } from './structures.js';
 
 const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
@@ -20,7 +20,6 @@ const UI = {
     lineStrong: '#a9b2bd',
     plane: '#0e7466',
     direction: '#b8532c',
-    ray: '#d94f79',
     blue: '#176d89',
     cell: '#232a33',
     stage: '#fbfcfd',
@@ -32,7 +31,6 @@ const UI = {
     tetra: '#7c5ac5',
     packPlane: '#3f8f83',
     packDir: '#2f70b7',
-    motion: '#3578a8',
     kink: '#a8790f',
     jog: '#7c5ac5',
     atomC: '#2f3a40',
@@ -52,7 +50,6 @@ const UI = {
     lineStrong: '#364252',
     plane: '#5fc6b4',
     direction: '#e88a62',
-    ray: '#f05e88',
     blue: '#67bfd8',
     cell: '#d5dae2',
     stage: '#11151c',
@@ -64,7 +61,6 @@ const UI = {
     tetra: '#ac88f4',
     packPlane: '#63c6b7',
     packDir: '#6aa9e9',
-    motion: '#3578a8',
     kink: '#efb95a',
     jog: '#a984f2',
     atomC: '#9baab1',
@@ -152,7 +148,6 @@ describe('界面色写进样式表', () => {
       for (const hex of Object.values(theme)) expect(css.toLowerCase()).toContain(hex.toLowerCase());
     }
     for (const hex of Object.values(ATOM_FIXED)) expect(css.toLowerCase()).toContain(hex.toLowerCase());
-    for (const hex of new Set(Object.values(PHASE))) expect(hex).toMatch(/^#[0-9a-f]{6}$/);
     for (const hex of Object.values(FEC_FILL)) expect(hex).toMatch(/^#[0-9a-f]{6}$/);
     for (const hex of Object.values(FEC_BAND)) expect(hex).toMatch(/^#[0-9a-f]{6}$/);
   });

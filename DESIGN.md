@@ -55,7 +55,6 @@ colors:
   tetra-violet: "#7c5ac5"
   pack-plane: "#3f8f83"
   pack-dir: "#2f70b7"
-  motion-blue: "#3578a8"
   kink-gold: "#a8790f"
   jog-violet: "#7c5ac5"
 typography:
@@ -248,12 +247,12 @@ components:
 - `--heat` 随 `html[data-module]` 取其中一个（默认 `--h1`），`--heat-ink` 是压在回火色块上的字色。只用在：竖轨色条与其点亮段、顶栏下沿束线、载入与进场扫描线、侧栏模块标志与启动页目录行标志的强调笔画（`--mark-acc`）、图名牌下沿 1px 线、启动页粒子的强调点、启动页目录选中行与底边色条。不替代 `--mod`，不上图，不做按钮或文字色。
 
 ### Tertiary：数据色（只用于图和与之对应的控件）
-- **射线玫红**（`ray-rose`，`--ray` / `--center`）：投影射线、体心、选中极点圈。
+- **射线玫红**（`ray-rose`，`--center`）：投影射线、体心、选中极点圈。
 - **结构蓝**（`structure-blue`，`--blue`）：典型结构模块的 `--mod`。
 - **点阵青**（`--lattice`，明场同晶面青绿，暗场 #62d7c5）：点阵与间隙模块的 `--mod`。
 - **八面体赭**（`octa-ochre`）、**四面体紫**（`tetra-violet`）：两类间隙。
 - **密排面青**（`pack-plane`）、**密排方向蓝**（`pack-dir`）：密排面与密排方向。
-- **滑移蓝**（`motion-blue`）、**扭折金**（`kink-gold`）、**割阶紫**（`jog-violet`）：位错交割；`jog-violet` 也是位错模块的 `--mod`。
+- **扭折金**（`kink-gold`）、**割阶紫**（`jog-violet`）：位错交割；`jog-violet` 也是位错模块的 `--mod`。
 - **原子色** `--atom-*`（C、Cl、Na、Cs、S、Zn、Ca、F、Ti、O、Al、Mg、Si）：只在 3D 结构里给原子着色，按元素固定，不进入界面。
 
 ### Neutral：明场（冷钢灰）

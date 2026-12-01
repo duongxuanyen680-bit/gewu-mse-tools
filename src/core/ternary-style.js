@@ -1,7 +1,7 @@
 // 三元图的配色和线型：相区填色、截面描边、图例线样式。
 import { parseColor } from './color.js';
 
-// 原站 ternary-textbook-models.js 的 PHASES。亮暗同一套色，不改全站 PHASE。
+// 原站 ternary-textbook-models.js 的 PHASES。亮暗同一套色。
 // 四相反应带用四相平面那一个色。
 const TERNARY_FILL = {
   L: '#94a9ba',

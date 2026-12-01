@@ -148,11 +148,9 @@ describe('架构约束', () => {
     const selectors = css.replace(/\{[^{}]*\}/g, '{}');
     const classes = [...new Set([...selectors.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]))];
     expect(classes.filter((name) => !used(name))).toEqual([]);
-    // 设计文档登记过、暂时没有图元素用的色：见 BACKLOG P7。
-    const registered = ['--ray', '--motion'];
     const vars = [...new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]))];
     const read_ = (name) => css.includes(`var(${name})`) || css.includes(`var(${name},`) || used(name);
-    expect(vars.filter((name) => !registered.includes(name) && !read_(name))).toEqual([]);
+    expect(vars.filter((name) => !read_(name))).toEqual([]);
   });
 
   it('ADR-015 函数自身不超过上限（嵌套函数各算各的）', () => {

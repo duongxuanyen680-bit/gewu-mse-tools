@@ -13,7 +13,7 @@
 | T6 | 公共基础 | SVG 元素工厂三份、铁碳坐标换算两份 | 完成 |
 | T7 | 公共基础 | 颜色解析七份、混色三份；调色板里有无读者的数据和别名 | 完成 |
 | T8 | 工具链 | 没有 lint：未定义标识符、未用的导入只能靠运行时发现（本轮改动里就出过一次漏导入） | 完成 |
-| P2 | 调色板 | `core/palette.js` 的 `PHASE` 与 `PHASE_ADJACENT` 只被 `arrow.test.js` 读；三元模块用 `core/ternary.js` 自己的相色。删掉需要删一条旧断言，按维护规矩不能自行删 | 待确认 |
+| P2 | 调色板 | `core/palette.js` 的 `PHASE` 与 `PHASE_ADJACENT` 只被 `arrow.test.js` 读；维护者同意删除，连同那条测试一起删 | 完成 |
 | T9 | 设计系统 | JS 在 `cssVar` 后抄写回退色，部分抄错 | 完成 |
 | T10 | 模块契约 | 模块 destroy 与壳层重复清理 DOM；两个模块运行时注入样式表 | 完成 |
 | T11 | 测试 | 长审计按 npm 脚本名跳过；有限互溶全量审计没有任何脚本会跑 | 完成 |
@@ -21,7 +21,7 @@
 | P4 | 调试钩子 | `stage.__crystal`（暴露识图答案）、`window.__labelStrategy`、`window.__dislocationLabels` 在仓库里没有读者；维护者确认没有外部调用方，已删除 | 完成 |
 | P5 | 三元 core | 模型温度参数与缓存是 `core/ternary.js`、`core/ternary-iso.js` 的模块级可变状态（`setModelTemps`、`setIsoMelt`）。改成显式传参是三元几何的大改，维护规矩要求先确认 | 待确认 |
 | P6 | 三元 | `core/ternary.js` 按 ADR-016 分成八层文件；`modules/ternary.js` 按 ADR-017 拆成侧栏接线、公共、平面、立体四个文件 | 完成 |
-| P7 | 设计系统 | `--ray`（ray-rose）、`--motion`（motion-blue）在 DESIGN.md 登记，图上没有元素用。删掉要改设计文档和调色快照，需设计决定 | 待确认 |
+| P7 | 设计系统 | `--ray`、`--motion` 没有读者；维护者同意删除。`ray-rose` 仍是 `--center` 的色名，保留；`motion-blue` 从 DESIGN.md 删去 | 完成 |
 | P8 | 模块结构 | 超长绘制函数已按 ADR-014、ADR-015 拆完（奥氏体转变、铁碳、三元平面与立体、导出合成），侧栏模板全部移出 `mount`，函数自身行数上限进架构测试。启动页逐帧 `render` 也已拆开，剩下最长的是各 `mount` 的事件接线 | 完成 |
 | X1 | 考察后不做 | 六个三维文字精灵各画各的（上横线排法、描边、底框不同），共同部分只有几行贴图代码 | 不做 |
 | X2 | 考察后不做 | 表单报错与 `aria-invalid` 的处理各模块形状不同，抽公共函数只是转发 `setAttribute` | 不做 |

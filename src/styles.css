@@ -22,7 +22,6 @@
   --direction: #b8532c;
   --direction-ink: #a44420;
   --on-direction: #ffffff;
-  --ray: #d94f79;
   --blue: #176d89;
   --cell: #232a33;
   --accent: var(--plane);
@@ -37,7 +36,6 @@
   --tetra: #7c5ac5;
   --pack-plane: #3f8f83;
   --pack-dir: #2f70b7;
-  --motion: #3578a8;
   --kink: #a8790f;
   --jog: #7c5ac5;
   --jog-ink: #6a48b5;
@@ -118,7 +116,6 @@ html[data-theme="dark"] {
   --direction: #e88a62;
   --direction-ink: var(--direction);
   --on-direction: #1a1410;
-  --ray: #f05e88;
   --blue: #67bfd8;
   --cell: #d5dae2;
   --accent-ink: #0b1f1b;

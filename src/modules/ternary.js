@@ -188,6 +188,32 @@ function paintColor(name, selected) {
   return color;
 }
 
+// 平面图上的标注避让：记下已占的字框，新标注挑第一个不出界、不相压的位置。
+function labelBoard() {
+  const taken = [];
+  const boxOf = (cx, cy, wText, anchor) => {
+    const x0 = anchor === 'start' ? cx : anchor === 'end' ? cx - wText : cx - wText / 2;
+    return { x0: x0 - 3, x1: x0 + wText + 3, y0: cy - 9, y1: cy + 9 };
+  };
+  const free = (box) => !taken.some((b) => !(box.x1 < b.x0 || box.x0 > b.x1 || box.y1 < b.y0 || box.y0 > b.y1));
+  const fits = (box, [left, right, top, bottom]) => box.x0 >= left && box.x1 <= right && box.y0 >= top && box.y1 <= bottom && free(box);
+  return {
+    boxOf,
+    free,
+    fits,
+    reserve(box) {
+      taken.push(box);
+    },
+    // candidates 是 [dx, dy, anchor]。都放不下时用第一个。返回 [x, y, anchor]，并占下这个位置。
+    pick(px, py, wText, candidates, bounds) {
+      const chosen = candidates.find((c) => fits(boxOf(px + c[0], py + c[1], wText, c[2]), bounds)) || candidates[0];
+      const spot = [px + chosen[0], py + chosen[1], chosen[2]];
+      taken.push(boxOf(spot[0], spot[1], wText, spot[2]));
+      return spot;
+    },
+  };
+}
+
 // 原站教材图是正交相机。AB 边长 2.44、温度轴 ×2.35，这里边长是 1，按这个比例收。
 // 视线从 C 侧看过来，目标在成分三角形重心、高度 0.5。取景框住三角柱的几个锚点。
 function createTernaryView(container) {
@@ -1811,6 +1837,109 @@ export async function mount(stage, side) {
 
   // 液相面投影：四相平面、等温线、谷线与降温箭头、特征点、初晶区名。
   function drawProjection(model, ink, muted, dir, scale, origin, corners) {
+    const contourArcsByT = drawProjectionLines(model, ink, dir, scale, origin, corners);
+    const isoOpacity = model.id === 'isomorph' ? 0.38 : 1;
+    const board = labelBoard();
+    const stageHalo = cssVar('--stage-cool');
+    try {
+      const { p1, p2 } = ends();
+      const a = xyOf(p1, scale, origin);
+      const b = xyOf(p2, scale, origin);
+      const cutOpacity = model.id === 'isomorph' ? 0.35 : 1;
+      svg.appendChild(el('line', {
+        x1: a[0], y1: a[1], x2: b[0], y2: b[1],
+        stroke: dir, 'stroke-width': 1.4, 'stroke-dasharray': '5 4', 'stroke-opacity': cutOpacity,
+      }));
+      svg.appendChild(el('text', { x: a[0], y: a[1] - 8, 'font-size': 12, fill: dir, opacity: cutOpacity }, 'P1'));
+      svg.appendChild(el('text', { x: b[0], y: b[1] - 8, 'font-size': 12, fill: dir, opacity: cutOpacity }, 'P2'));
+      board.reserve(board.boxOf(a[0], a[1] - 8, 18, 'start'));
+      board.reserve(board.boxOf(b[0], b[1] - 8, 18, 'start'));
+    } catch {
+      // 端点不合法时投影上不画切线，侧栏给出原因。
+    }
+    for (const [label, w] of [['A', corners[0]], ['B', corners[1]], ['C', corners[2]]]) {
+      const [cx, cy] = xyOf(w, scale, origin);
+      const above = label === 'C' ? 28 : -18;
+      board.reserve(board.boxOf(cx, cy + above, 22, 'middle'));
+    }
+    const ow = alloyW();
+    if (ow) {
+      const [ox, oy] = xyOf(ow, scale, origin);
+      board.reserve(board.boxOf(ox + 7, oy - 6, 16, 'start'));
+    }
+    drawFeaturePoints(model, scale, origin, board, stageHalo);
+    if (model.id === 'limited') drawLimitedSolidus(model, scale, origin, board, stageHalo);
+    // 等温线数值标签在避开特征点、固相顶点与切线标注后放置
+    for (const [t, arcs] of contourArcsByT.entries()) {
+      const text = t.toFixed(2);
+      const wEst = 28;
+      let spot = null;
+      const orderFn = (pts) => (model.id === 'isomorph'
+        ? [pts[0], pts[pts.length - 1], pts[Math.floor(pts.length / 2)]]
+        : [pts[Math.floor(pts.length / 2)], pts[Math.floor(pts.length * 0.25)], pts[Math.floor(pts.length * 0.75)], pts[0]]);
+      for (const pts of arcs) {
+        for (const pt of orderFn(pts)) {
+          for (const [dx, dy, anchor] of [[0, -7, 'middle'], [5, 0, 'start'], [-5, 0, 'end'], [0, 9, 'middle']]) {
+            const cx = pt[0] + dx;
+            const cy = pt[1] + dy;
+            const box = board.boxOf(cx, cy, wEst, anchor);
+            if (board.fits(box, [8, 632, 40, 630])) {
+              spot = { cx, cy, anchor, box };
+              break;
+            }
+          }
+          if (spot) break;
+        }
+        if (spot) break;
+      }
+      if (spot) {
+        board.reserve(spot.box);
+        svg.appendChild(el('text', {
+          x: spot.cx, y: spot.cy, 'text-anchor': spot.anchor, 'dominant-baseline': 'middle',
+          'font-size': 11.5, fill: muted, opacity: isoOpacity,
+          stroke: stageHalo, 'stroke-width': 2.5, 'paint-order': 'stroke',
+        }, text));
+      }
+    }
+
+    const valleys = model.lines.map((l) => [xyOf(l.from, scale, origin), xyOf(l.to, scale, origin)]);
+    const distToSeg = (px, py, [ax, ay], [bx, by]) => {
+      const vx = bx - ax;
+      const vy = by - ay;
+      const den = vx * vx + vy * vy || 1;
+      const t = Math.min(1, Math.max(0, ((px - ax) * vx + (py - ay) * vy) / den));
+      return Math.hypot(px - (ax + vx * t), py - (ay + vy * t));
+    };
+    const triEdges = [
+      [xyOf(corners[0], scale, origin), xyOf(corners[1], scale, origin)],
+      [xyOf(corners[1], scale, origin), xyOf(corners[2], scale, origin)],
+      [xyOf(corners[2], scale, origin), xyOf(corners[0], scale, origin)],
+    ];
+    for (const [solid, pts] of primaryCandidates(model).entries()) {
+      const label = `初晶 ${solid}`;
+      let best = null;
+      for (const w of pts) {
+        const [px, py] = xyOf(w, scale, origin);
+        const box = board.boxOf(px, py, 44, 'middle');
+        if (!board.free(box)) continue;
+        const dEdge = Math.min(...triEdges.map((seg) => distToSeg(px, py, seg[0], seg[1])));
+        const dVal = valleys.length ? Math.min(...valleys.map((seg) => distToSeg(px, py, seg[0], seg[1]))) : 999;
+        const score = Math.min(dEdge, dVal);
+        if (!best || score > best.score) best = { px, py, box, score };
+      }
+      if (best) {
+        board.reserve(best.box);
+        svg.appendChild(el('text', {
+          x: best.px, y: best.py, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
+          'font-size': 13, 'font-weight': 600, fill: ink,
+          stroke: stageHalo, 'stroke-width': 3, 'paint-order': 'stroke',
+        }, label));
+      }
+    }
+  }
+
+  // 投影的线条：三角形边、四相平面、成分网格、液相等温线、蝴蝶线或合金点、谷线箭头。返回按温度分组的等温线像素点，给数值标签找位置。
+  function drawProjectionLines(model, ink, dir, scale, origin, corners) {
     svg.appendChild(el('path', { d: polyPath(corners, scale, origin), fill: 'none', stroke: ink, 'stroke-width': 1.4 }));
     const plane = model.regions.find((row) => row.kind === '四相平面');
     if (plane) {
@@ -1862,173 +1991,57 @@ export async function mount(stage, side) {
       svg.appendChild(el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: dir, 'stroke-width': 1.6 }));
       svg.appendChild(el('path', { d: svgArrowHead(a, b, 1.6), fill: dir }));
     }
-    const placedBoxes = [];
-    const overlaps = (box) => placedBoxes.some((b) => !(box.x1 < b.x0 || box.x0 > b.x1 || box.y1 < b.y0 || box.y0 > b.y1));
-    const pushBox = (cx, cy, wText, anchor) => {
-      const x0 = anchor === 'start' ? cx : anchor === 'end' ? cx - wText : cx - wText / 2;
-      return { x0: x0 - 3, x1: x0 + wText + 3, y0: cy - 9, y1: cy + 9 };
-    };
-    try {
-      const { p1, p2 } = ends();
-      const a = xyOf(p1, scale, origin);
-      const b = xyOf(p2, scale, origin);
-      const cutOpacity = model.id === 'isomorph' ? 0.35 : 1;
+    return contourArcsByT;
+  }
+
+  // 四相点等特征点：圆点加名字，名字挑第一个不出图、不压别的标注的位置。
+  function drawFeaturePoints(model, scale, origin, board, stageHalo) {
+    const marks = featureMarks(model);
+    if (!marks?.points?.length) return;
+    const featColor = markInk();
+    for (const point of marks.points) {
+      const [px, py] = xyOf(point.w, scale, origin);
+      svg.appendChild(el('circle', { cx: px, cy: py, r: 3.2, fill: featColor }));
+      const wEst = point.text.length * 9 + 6;
+      const candidates = point.w[2] < 1e-4
+        ? [[0, -10, 'middle'], [0, 13, 'middle']]
+        : point.w[1] < 1e-4
+          ? [[-9, 4, 'end'], [10, 4, 'start']]
+          : point.w[0] < 1e-4
+            ? [[9, 4, 'start'], [-10, 4, 'end']]
+            : [[8, -6, 'start'], [-8, -6, 'end'], [8, 12, 'start'], [-8, 12, 'end'], [0, -11, 'middle']];
+      const [tx, ty, anchor] = board.pick(px, py, wEst, candidates, [6, 634, 40, 634]);
+      svg.appendChild(el('text', {
+        x: tx, y: ty, 'text-anchor': anchor, 'dominant-baseline': 'middle',
+        'font-size': 12, 'font-weight': 700, fill: featColor,
+        stroke: stageHalo, 'stroke-width': 2.5, 'paint-order': 'stroke',
+      }, point.text));
+    }
+  }
+
+  // 有限互溶：固相面的脊线（虚线）和三个固溶体顶点。
+  function drawLimitedSolidus(model, scale, origin, board, stageHalo) {
+    const solidusInfo = limitedSolidusRidges(model);
+    const solidusCol = cssVar('--plane');
+    for (const seg of solidusInfo.ridges) {
+      const a = xyOf(seg.from, scale, origin);
+      const b = xyOf(seg.to, scale, origin);
       svg.appendChild(el('line', {
         x1: a[0], y1: a[1], x2: b[0], y2: b[1],
-        stroke: dir, 'stroke-width': 1.4, 'stroke-dasharray': '5 4', 'stroke-opacity': cutOpacity,
+        stroke: solidusCol, 'stroke-opacity': 0.65, 'stroke-width': 1.2, 'stroke-dasharray': '4 3',
       }));
-      svg.appendChild(el('text', { x: a[0], y: a[1] - 8, 'font-size': 12, fill: dir, opacity: cutOpacity }, 'P1'));
-      svg.appendChild(el('text', { x: b[0], y: b[1] - 8, 'font-size': 12, fill: dir, opacity: cutOpacity }, 'P2'));
-      placedBoxes.push(pushBox(a[0], a[1] - 8, 18, 'start'), pushBox(b[0], b[1] - 8, 18, 'start'));
-    } catch {
-      // 端点不合法时投影上不画切线，侧栏给出原因。
     }
-    for (const [label, w] of [['A', corners[0]], ['B', corners[1]], ['C', corners[2]]]) {
-      const [cx, cy] = xyOf(w, scale, origin);
-      const above = label === 'C' ? 28 : -18;
-      placedBoxes.push(pushBox(cx, cy + above, 22, 'middle'));
-    }
-    const ow = alloyW();
-    if (ow) {
-      const [ox, oy] = xyOf(ow, scale, origin);
-      placedBoxes.push(pushBox(ox + 7, oy - 6, 16, 'start'));
-    }
-
-    const stageHalo = cssVar('--stage-cool');
-    const marks = featureMarks(model);
-    if (marks?.points?.length) {
-      const featColor = markInk();
-      for (const point of marks.points) {
-        const [px, py] = xyOf(point.w, scale, origin);
-        svg.appendChild(el('circle', { cx: px, cy: py, r: 3.2, fill: featColor }));
-        const wEst = point.text.length * 9 + 6;
-        const candidates = point.w[2] < 1e-4
-          ? [[0, -10, 'middle'], [0, 13, 'middle']]
-          : point.w[1] < 1e-4
-            ? [[-9, 4, 'end'], [10, 4, 'start']]
-            : point.w[0] < 1e-4
-              ? [[9, 4, 'start'], [-10, 4, 'end']]
-              : [[8, -6, 'start'], [-8, -6, 'end'], [8, 12, 'start'], [-8, 12, 'end'], [0, -11, 'middle']];
-        let chosen = candidates[0];
-        for (const cand of candidates) {
-          const box = pushBox(px + cand[0], py + cand[1], wEst, cand[2]);
-          if (box.x0 >= 6 && box.x1 <= 634 && box.y0 >= 40 && box.y1 <= 634 && !overlaps(box)) {
-            chosen = cand;
-            break;
-          }
-        }
-        const tx = px + chosen[0];
-        const ty = py + chosen[1];
-        placedBoxes.push(pushBox(tx, ty, wEst, chosen[2]));
-        svg.appendChild(el('text', {
-          x: tx, y: ty, 'text-anchor': chosen[2], 'dominant-baseline': 'middle',
-          'font-size': 12, 'font-weight': 700, fill: featColor,
-          stroke: stageHalo, 'stroke-width': 2.5, 'paint-order': 'stroke',
-        }, point.text));
-      }
-    }
-
-    if (model.id === 'limited') {
-      const solidusInfo = limitedSolidusRidges(model);
-      const solidusCol = cssVar('--plane');
-      for (const seg of solidusInfo.ridges) {
-        const a = xyOf(seg.from, scale, origin);
-        const b = xyOf(seg.to, scale, origin);
-        svg.appendChild(el('line', {
-          x1: a[0], y1: a[1], x2: b[0], y2: b[1],
-          stroke: solidusCol, 'stroke-opacity': 0.65, 'stroke-width': 1.2, 'stroke-dasharray': '4 3',
-        }));
-      }
-      for (const pt of solidusInfo.corners) {
-        const [px, py] = xyOf(pt.w, scale, origin);
-        svg.appendChild(el('circle', { cx: px, cy: py, r: 2.8, fill: solidusCol, stroke: stageHalo, 'stroke-width': 1 }));
-        const wEst = 14;
-        const candidates = [[8, -7, 'start'], [-8, -7, 'end'], [8, 11, 'start'], [-8, 11, 'end'], [0, -11, 'middle'], [0, 12, 'middle']];
-        let chosen = candidates[0];
-        for (const cand of candidates) {
-          const box = pushBox(px + cand[0], py + cand[1], wEst, cand[2]);
-          if (box.x0 >= 6 && box.x1 <= 634 && box.y0 >= 40 && box.y1 <= 634 && !overlaps(box)) {
-            chosen = cand;
-            break;
-          }
-        }
-        const tx = px + chosen[0];
-        const ty = py + chosen[1];
-        placedBoxes.push(pushBox(tx, ty, wEst, chosen[2]));
-        svg.appendChild(el('text', {
-          x: tx, y: ty, 'text-anchor': chosen[2], 'dominant-baseline': 'middle',
-          'font-size': 12, 'font-weight': 700, fill: solidusCol,
-          stroke: stageHalo, 'stroke-width': 2.5, 'paint-order': 'stroke',
-        }, pt.text));
-      }
-    }
-
-    // 等温线数值标签在避开特征点、固相顶点与切线标注后放置
-    for (const [t, arcs] of contourArcsByT.entries()) {
-      const text = t.toFixed(2);
-      const wEst = 28;
-      let spot = null;
-      const orderFn = (pts) => (model.id === 'isomorph'
-        ? [pts[0], pts[pts.length - 1], pts[Math.floor(pts.length / 2)]]
-        : [pts[Math.floor(pts.length / 2)], pts[Math.floor(pts.length * 0.25)], pts[Math.floor(pts.length * 0.75)], pts[0]]);
-      for (const pts of arcs) {
-        for (const pt of orderFn(pts)) {
-          for (const [dx, dy, anchor] of [[0, -7, 'middle'], [5, 0, 'start'], [-5, 0, 'end'], [0, 9, 'middle']]) {
-            const cx = pt[0] + dx;
-            const cy = pt[1] + dy;
-            const box = pushBox(cx, cy, wEst, anchor);
-            if (box.x0 >= 8 && box.x1 <= 632 && box.y0 >= 40 && box.y1 <= 630 && !overlaps(box)) {
-              spot = { cx, cy, anchor, box };
-              break;
-            }
-          }
-          if (spot) break;
-        }
-        if (spot) break;
-      }
-      if (spot) {
-        placedBoxes.push(spot.box);
-        svg.appendChild(el('text', {
-          x: spot.cx, y: spot.cy, 'text-anchor': spot.anchor, 'dominant-baseline': 'middle',
-          'font-size': 11.5, fill: muted, opacity: isoOpacity,
-          stroke: stageHalo, 'stroke-width': 2.5, 'paint-order': 'stroke',
-        }, text));
-      }
-    }
-
-    const valleys = model.lines.map((l) => [xyOf(l.from, scale, origin), xyOf(l.to, scale, origin)]);
-    const distToSeg = (px, py, [ax, ay], [bx, by]) => {
-      const vx = bx - ax;
-      const vy = by - ay;
-      const den = vx * vx + vy * vy || 1;
-      const t = Math.min(1, Math.max(0, ((px - ax) * vx + (py - ay) * vy) / den));
-      return Math.hypot(px - (ax + vx * t), py - (ay + vy * t));
-    };
-    const triEdges = [
-      [xyOf(corners[0], scale, origin), xyOf(corners[1], scale, origin)],
-      [xyOf(corners[1], scale, origin), xyOf(corners[2], scale, origin)],
-      [xyOf(corners[2], scale, origin), xyOf(corners[0], scale, origin)],
-    ];
-    for (const [solid, pts] of primaryCandidates(model).entries()) {
-      const label = `初晶 ${solid}`;
-      let best = null;
-      for (const w of pts) {
-        const [px, py] = xyOf(w, scale, origin);
-        const box = pushBox(px, py, 44, 'middle');
-        if (overlaps(box)) continue;
-        const dEdge = Math.min(...triEdges.map((seg) => distToSeg(px, py, seg[0], seg[1])));
-        const dVal = valleys.length ? Math.min(...valleys.map((seg) => distToSeg(px, py, seg[0], seg[1]))) : 999;
-        const score = Math.min(dEdge, dVal);
-        if (!best || score > best.score) best = { px, py, box, score };
-      }
-      if (best) {
-        placedBoxes.push(best.box);
-        svg.appendChild(el('text', {
-          x: best.px, y: best.py, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
-          'font-size': 13, 'font-weight': 600, fill: ink,
-          stroke: stageHalo, 'stroke-width': 3, 'paint-order': 'stroke',
-        }, label));
-      }
+    for (const pt of solidusInfo.corners) {
+      const [px, py] = xyOf(pt.w, scale, origin);
+      svg.appendChild(el('circle', { cx: px, cy: py, r: 2.8, fill: solidusCol, stroke: stageHalo, 'stroke-width': 1 }));
+      const wEst = 14;
+      const candidates = [[8, -7, 'start'], [-8, -7, 'end'], [8, 11, 'start'], [-8, 11, 'end'], [0, -11, 'middle'], [0, 12, 'middle']];
+      const [tx, ty, anchor] = board.pick(px, py, wEst, candidates, [6, 634, 40, 634]);
+      svg.appendChild(el('text', {
+        x: tx, y: ty, 'text-anchor': anchor, 'dominant-baseline': 'middle',
+        'font-size': 12, 'font-weight': 700, fill: solidusCol,
+        stroke: stageHalo, 'stroke-width': 2.5, 'paint-order': 'stroke',
+      }, pt.text));
     }
   }
 

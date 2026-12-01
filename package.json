@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "eslint": "^9.39.5",
+    "espree": "^10.4.0",
     "globals": "^15.15.0",
     "happy-dom": "^15.11.7",
     "pixelmatch": "8.0.0",

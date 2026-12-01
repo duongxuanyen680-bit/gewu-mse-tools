@@ -77,7 +77,7 @@ describe('架构约束', () => {
   });
 
   it('ADR-007 设计变量只在 styles.css 取值，JS 不写回退色', () => {
-    expect(offenders(/cssVar\([^)]*\)\s*\|\|\s*(?:'#|\()/)).toEqual([]);
+    expect(offenders(/(?:cssVar\([^)]*\)|getPropertyValue\([^)]*\)(?:\.trim\(\))?)\s*\|\|\s*(?:'#|\()/)).toEqual([]);
   });
 
   it('ADR-009 样式只写在 styles.css，运行时不往 head 里塞样式表', () => {
@@ -157,7 +157,7 @@ describe('架构约束', () => {
 
   it('ADR-015 函数自身不超过上限（嵌套函数各算各的）', () => {
     // 上限随拆分逐步收紧，只降不升。
-    const LIMIT = 185;
+    const LIMIT = 181;
     const tooLong = [];
     for (const file of sources()) {
       const fns = [];

@@ -39,6 +39,7 @@ export function downloadCanvas(canvas, moduleId) {
   return a.download;
 }
 
+// 把画面上浮着的图名牌和图例按屏幕位置画进导出的画布。canvas 是画面渲染结果，尺寸可能是屏幕的整数倍。
 export function compositeStage(canvas, stage) {
   if (!canvas || !stage) return canvas;
   const g = canvas.getContext('2d');
@@ -46,160 +47,168 @@ export function compositeStage(canvas, stage) {
   if (!g || !(stageRect.width > 0) || !(stageRect.height > 0)) return canvas;
   const sx = canvas.width / stageRect.width;
   const sy = canvas.height / stageRect.height;
-
-  const isVisible = (el) => {
-    if (!el || el.hidden) return false;
-    const cs = getComputedStyle(el);
-    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
-    const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0;
-  };
-
   const plate = stage.querySelector('.plate');
-  if (isVisible(plate)) {
-    const r = plate.getBoundingClientRect();
-    const cs = getComputedStyle(plate);
-    const x = (r.left - stageRect.left) * sx;
-    const y = (r.top - stageRect.top) * sy;
-    const w = r.width * sx;
-    const h = r.height * sy;
-    g.save();
-    g.fillStyle = cs.backgroundColor || 'rgba(248, 249, 251, 0.92)';
-    g.fillRect(x, y, w, h);
-    const borderBottom = cs.borderBottomColor;
-    if (borderBottom) {
-      g.fillStyle = borderBottom;
-      const bw = Math.max(1.5, parseFloat(cs.borderBottomWidth) || 1) * sy;
-      g.fillRect(x, y + h - bw, w, bw);
-    }
-    for (const child of plate.children) {
-      if (child.hidden) continue;
-      const text = child.textContent?.trim();
-      if (!text) continue;
-      const cr = child.getBoundingClientRect();
-      if (!(cr.width > 0 && cr.height > 0)) continue;
-      const ccs = getComputedStyle(child);
-      if (ccs.display === 'none' || ccs.visibility === 'hidden') continue;
-      const fs = (parseFloat(ccs.fontSize) || 12) * sy;
-      g.font = `${ccs.fontWeight || 600} ${fs.toFixed(1)}px ${ccs.fontFamily || 'sans-serif'}`;
-      g.fillStyle = ccs.color;
-      g.textBaseline = 'top';
-      g.textAlign = 'left';
-      g.fillText(text, (cr.left - stageRect.left) * sx, (cr.top - stageRect.top) * sy);
-    }
-    g.restore();
-  }
-
+  if (isVisible(plate)) paintPlate(g, plate, stageRect, sx, sy);
   const legend = stage.querySelector('.stage-legend');
-  if (isVisible(legend)) {
-    const r = legend.getBoundingClientRect();
-    const cs = getComputedStyle(legend);
-    const avoidWatermark = !legend.classList.contains('wide')
-      && r.right > stageRect.right - 140
-      && r.bottom > stageRect.bottom - 80
-      && (r.left - stageRect.left) > 24;
-    const shiftX = avoidWatermark ? 12 - (r.left - stageRect.left) : 0;
-    const x = (r.left - stageRect.left + shiftX) * sx;
-    const y = (r.top - stageRect.top) * sy;
-    const w = r.width * sx;
-    const h = r.height * sy;
-    g.save();
-    g.fillStyle = cs.backgroundColor || 'rgba(248, 249, 251, 0.92)';
-    g.fillRect(x, y, w, h);
-    g.strokeStyle = cs.borderTopColor || '#cfd5dc';
-    g.lineWidth = Math.max(1, (parseFloat(cs.borderTopWidth) || 1) * sx);
-    g.strokeRect(x, y, w, h);
-    for (const span of legend.querySelectorAll('span')) {
-      const sr = span.getBoundingClientRect();
-      if (!(sr.width > 0 && sr.height > 0)) continue;
-      const scs = getComputedStyle(span);
-      const icon = span.querySelector('i');
-      let tx = (sr.left - stageRect.left + shiftX) * sx;
-      if (icon) {
-        const ir = icon.getBoundingClientRect();
-        const ics = getComputedStyle(icon);
-        const ix = (ir.left - stageRect.left + shiftX) * sx;
-        const iy = (ir.top - stageRect.top) * sy;
-        const iw = ir.width * sx;
-        const ih = ir.height * sy;
-        const btw = parseFloat(ics.borderTopWidth) || 0;
-        if (btw > 0 && ir.height <= 4) {
-          g.save();
-          g.strokeStyle = ics.borderTopColor;
-          g.lineWidth = Math.max(1.5, btw * sy);
-          if (ics.borderTopStyle === 'dashed') g.setLineDash([4 * sx, 3 * sx]);
-          g.beginPath();
-          g.moveTo(ix, iy + ih / 2);
-          g.lineTo(ix + iw, iy + ih / 2);
-          g.stroke();
-          g.restore();
-        } else if ((ics.clipPath || '').includes('polygon')) {
-          g.fillStyle = ics.backgroundColor;
-          g.beginPath();
-          g.moveTo(ix + iw / 2, iy);
-          g.lineTo(ix + iw, iy + ih);
-          g.lineTo(ix, iy + ih);
-          g.closePath();
-          g.fill();
-        } else if ((ics.backgroundImage || '').includes('linear-gradient')) {
-          const docCs = getComputedStyle(document.documentElement);
-          const latColor = docCs.getPropertyValue('--lattice').trim() || '#0e7466';
-          const ctrColor = docCs.getPropertyValue('--center').trim() || '#d94f79';
-          const cx = ix + iw / 2;
-          const cy = iy + ih / 2;
-          const rad = Math.min(iw, ih) / 2;
-          g.save();
-          g.beginPath();
-          g.arc(cx, cy, rad, 0, Math.PI * 2);
-          g.clip();
-          g.fillStyle = latColor;
-          g.beginPath();
-          g.moveTo(ix, iy);
-          g.lineTo(ix + iw, iy);
-          g.lineTo(ix, iy + ih);
-          g.closePath();
-          g.fill();
-          g.fillStyle = ctrColor;
-          g.beginPath();
-          g.moveTo(ix + iw, iy);
-          g.lineTo(ix + iw, iy + ih);
-          g.lineTo(ix, iy + ih);
-          g.closePath();
-          g.fill();
-          g.restore();
-        } else {
-          const br = parseFloat(ics.borderRadius) || 0;
-          const isCircle = (ics.borderRadius || '').includes('%') || br >= Math.min(ir.width, ir.height) / 2 - 0.5;
-          g.fillStyle = ics.backgroundColor;
-          if (isCircle) {
-            g.beginPath();
-            g.arc(ix + iw / 2, iy + ih / 2, Math.min(iw, ih) / 2, 0, Math.PI * 2);
-            g.fill();
-            if ((ics.boxShadow && ics.boxShadow !== 'none') || (parseFloat(ics.borderWidth) || 0) > 0) {
-              g.strokeStyle = 'rgba(20, 26, 33, 0.32)';
-              g.lineWidth = Math.max(1, sx);
-              g.stroke();
-            }
-          } else {
-            g.fillRect(ix, iy, iw, ih);
-          }
-        }
-        const gap = Math.max(4, parseFloat(scs.columnGap) || 5);
-        tx = (ir.right - stageRect.left + shiftX + gap) * sx;
-      }
-      const text = span.textContent?.trim();
-      if (!text) continue;
-      const fs = (parseFloat(scs.fontSize) || 12) * sy;
-      const ty = (sr.top + sr.height / 2 - stageRect.top) * sy;
-      g.font = `${scs.fontWeight || 500} ${fs.toFixed(1)}px ${scs.fontFamily || 'sans-serif'}`;
-      g.fillStyle = scs.color;
-      g.textBaseline = 'middle';
-      g.textAlign = 'left';
-      g.fillText(text, tx, ty);
-    }
-    g.restore();
-  }
+  if (isVisible(legend)) paintLegend(g, legend, stageRect, sx, sy);
   return canvas;
+}
+
+function isVisible(el) {
+  if (!el || el.hidden) return false;
+  const cs = getComputedStyle(el);
+  if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
+}
+
+// 图名牌：底色、下沿线和每行字。
+function paintPlate(g, plate, stageRect, sx, sy) {
+  const r = plate.getBoundingClientRect();
+  const cs = getComputedStyle(plate);
+  const x = (r.left - stageRect.left) * sx;
+  const y = (r.top - stageRect.top) * sy;
+  const w = r.width * sx;
+  const h = r.height * sy;
+  g.save();
+  g.fillStyle = cs.backgroundColor || 'rgba(248, 249, 251, 0.92)';
+  g.fillRect(x, y, w, h);
+  const borderBottom = cs.borderBottomColor;
+  if (borderBottom) {
+    g.fillStyle = borderBottom;
+    const bw = Math.max(1.5, parseFloat(cs.borderBottomWidth) || 1) * sy;
+    g.fillRect(x, y + h - bw, w, bw);
+  }
+  for (const child of plate.children) {
+    if (child.hidden) continue;
+    const text = child.textContent?.trim();
+    if (!text) continue;
+    const cr = child.getBoundingClientRect();
+    if (!(cr.width > 0 && cr.height > 0)) continue;
+    const ccs = getComputedStyle(child);
+    if (ccs.display === 'none' || ccs.visibility === 'hidden') continue;
+    const fs = (parseFloat(ccs.fontSize) || 12) * sy;
+    g.font = `${ccs.fontWeight || 600} ${fs.toFixed(1)}px ${ccs.fontFamily || 'sans-serif'}`;
+    g.fillStyle = ccs.color;
+    g.textBaseline = 'top';
+    g.textAlign = 'left';
+    g.fillText(text, (cr.left - stageRect.left) * sx, (cr.top - stageRect.top) * sy);
+  }
+  g.restore();
+}
+
+// 图例：底框、每项的色样和文字。贴右下角时挪到左边，免得压水印。
+function paintLegend(g, legend, stageRect, sx, sy) {
+  const r = legend.getBoundingClientRect();
+  const cs = getComputedStyle(legend);
+  const avoidWatermark = !legend.classList.contains('wide')
+    && r.right > stageRect.right - 140
+    && r.bottom > stageRect.bottom - 80
+    && (r.left - stageRect.left) > 24;
+  const shiftX = avoidWatermark ? 12 - (r.left - stageRect.left) : 0;
+  const x = (r.left - stageRect.left + shiftX) * sx;
+  const y = (r.top - stageRect.top) * sy;
+  const w = r.width * sx;
+  const h = r.height * sy;
+  g.save();
+  g.fillStyle = cs.backgroundColor || 'rgba(248, 249, 251, 0.92)';
+  g.fillRect(x, y, w, h);
+  g.strokeStyle = cs.borderTopColor || '#cfd5dc';
+  g.lineWidth = Math.max(1, (parseFloat(cs.borderTopWidth) || 1) * sx);
+  g.strokeRect(x, y, w, h);
+  for (const span of legend.querySelectorAll('span')) {
+    const sr = span.getBoundingClientRect();
+    if (!(sr.width > 0 && sr.height > 0)) continue;
+    const scs = getComputedStyle(span);
+    const icon = span.querySelector('i');
+    let tx = (sr.left - stageRect.left + shiftX) * sx;
+    if (icon) {
+      const ir = icon.getBoundingClientRect();
+      paintLegendIcon(g, icon, ir, stageRect, shiftX, sx, sy);
+      const gap = Math.max(4, parseFloat(scs.columnGap) || 5);
+      tx = (ir.right - stageRect.left + shiftX + gap) * sx;
+    }
+    const text = span.textContent?.trim();
+    if (!text) continue;
+    const fs = (parseFloat(scs.fontSize) || 12) * sy;
+    const ty = (sr.top + sr.height / 2 - stageRect.top) * sy;
+    g.font = `${scs.fontWeight || 500} ${fs.toFixed(1)}px ${scs.fontFamily || 'sans-serif'}`;
+    g.fillStyle = scs.color;
+    g.textBaseline = 'middle';
+    g.textAlign = 'left';
+    g.fillText(text, tx, ty);
+  }
+  g.restore();
+}
+
+// 图例色样按 CSS 画法分四种：细线（含虚线）、三角、点阵双色圆、普通色块或圆点。
+function paintLegendIcon(g, icon, ir, stageRect, shiftX, sx, sy) {
+  const ics = getComputedStyle(icon);
+  const ix = (ir.left - stageRect.left + shiftX) * sx;
+  const iy = (ir.top - stageRect.top) * sy;
+  const iw = ir.width * sx;
+  const ih = ir.height * sy;
+  const btw = parseFloat(ics.borderTopWidth) || 0;
+  if (btw > 0 && ir.height <= 4) {
+    g.save();
+    g.strokeStyle = ics.borderTopColor;
+    g.lineWidth = Math.max(1.5, btw * sy);
+    if (ics.borderTopStyle === 'dashed') g.setLineDash([4 * sx, 3 * sx]);
+    g.beginPath();
+    g.moveTo(ix, iy + ih / 2);
+    g.lineTo(ix + iw, iy + ih / 2);
+    g.stroke();
+    g.restore();
+  } else if ((ics.clipPath || '').includes('polygon')) {
+    g.fillStyle = ics.backgroundColor;
+    g.beginPath();
+    g.moveTo(ix + iw / 2, iy);
+    g.lineTo(ix + iw, iy + ih);
+    g.lineTo(ix, iy + ih);
+    g.closePath();
+    g.fill();
+  } else if ((ics.backgroundImage || '').includes('linear-gradient')) {
+    const latColor = cssVar('--lattice');
+    const ctrColor = cssVar('--center');
+    const cx = ix + iw / 2;
+    const cy = iy + ih / 2;
+    const rad = Math.min(iw, ih) / 2;
+    g.save();
+    g.beginPath();
+    g.arc(cx, cy, rad, 0, Math.PI * 2);
+    g.clip();
+    g.fillStyle = latColor;
+    g.beginPath();
+    g.moveTo(ix, iy);
+    g.lineTo(ix + iw, iy);
+    g.lineTo(ix, iy + ih);
+    g.closePath();
+    g.fill();
+    g.fillStyle = ctrColor;
+    g.beginPath();
+    g.moveTo(ix + iw, iy);
+    g.lineTo(ix + iw, iy + ih);
+    g.lineTo(ix, iy + ih);
+    g.closePath();
+    g.fill();
+    g.restore();
+  } else {
+    const br = parseFloat(ics.borderRadius) || 0;
+    const isCircle = (ics.borderRadius || '').includes('%') || br >= Math.min(ir.width, ir.height) / 2 - 0.5;
+    g.fillStyle = ics.backgroundColor;
+    if (isCircle) {
+      g.beginPath();
+      g.arc(ix + iw / 2, iy + ih / 2, Math.min(iw, ih) / 2, 0, Math.PI * 2);
+      g.fill();
+      if ((ics.boxShadow && ics.boxShadow !== 'none') || (parseFloat(ics.borderWidth) || 0) > 0) {
+        g.strokeStyle = 'rgba(20, 26, 33, 0.32)';
+        g.lineWidth = Math.max(1, sx);
+        g.stroke();
+      }
+    } else {
+      g.fillRect(ix, iy, iw, ih);
+    }
+  }
 }
 
 export function svgToCanvas(svg, scale = 2) {

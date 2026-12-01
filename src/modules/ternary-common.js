@@ -2,44 +2,14 @@
 // ternary.js（侧栏与接线）、各画面文件都从这里取，这里不引用它们。
 import * as THREE from 'three';
 import {
-  
-  
   coolStages,
-  
-  
-  
-  
   legendTitle,
-  
   regionAt,
   sectionCell,
   toXY,
   fromXY,
   contains,
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
   ternaryFill,
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
   featureMarks,
   SPACE_BOTTOM_ANCHOR,
   segmentHitsBox,
@@ -47,7 +17,6 @@ import {
   pickClearSite,
   captionPixelWidth,
 
-  
   TERNARY_GRID,
   weightsFromPercent,
 } from '../core/ternary.js';

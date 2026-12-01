@@ -3,17 +3,13 @@
 import {
   amounts,
   horizontal,
-  
   modelById,
   regionAt,
-  
   toXY,
-  
   isothermCaptions,
   liquidArcs,
   liquidFanTies,
   limitedSolidusRidges,
-  
   compositionGrid,
   verticalPlaneColor,
   sectionLabels,
@@ -22,14 +18,8 @@ import {
   sectionLineStyle,
   pickLegendLine,
   featureMarks,
-  
-  
-  
-  
-  
 
   TERNARY_PAINT,
-  
 } from '../core/ternary.js';
 import { isoButterfly, isoLiquidus, isoSolidus, isoTies } from '../core/ternary-iso.js';
 import { svgArrowHead } from '../core/arrow.js';

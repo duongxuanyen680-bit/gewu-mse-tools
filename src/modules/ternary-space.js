@@ -540,13 +540,9 @@ export function spacePainter({ state, view, stage, badge, legend, side }) {
   }
 
   function drawVerticalPlane(model, color) {
-    let p1;
-    let p2;
-    try {
-      ({ p1, p2 } = ends(state));
-    } catch {
-      return;
-    }
+    const cut = ends(state);
+    if (!cut) return;
+    const { p1, p2 } = cut;
     if (Math.hypot(p1[0] - p2[0], p1[1] - p2[1], p1[2] - p2[2]) < 0.02) return;
     const a = toXY(p1);
     const b = toXY(p2);

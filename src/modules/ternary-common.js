@@ -582,11 +582,16 @@ export function xyzOn(grid, n, i, j) {
   return [x, y, grid[i][j]];
 }
 
+// 垂直截面两端的成分。输入框里三项之和不是 100 时返回 null，侧栏另有提示；调用方按 null 跳过，不用各自 try。
 export function ends(state) {
-  return {
-    p1: weightsFromPercent(...state.p1),
-    p2: weightsFromPercent(...state.p2),
-  };
+  try {
+    return {
+      p1: weightsFromPercent(...state.p1),
+      p2: weightsFromPercent(...state.p2),
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function polyPath(points, scale, origin, closed = true) {

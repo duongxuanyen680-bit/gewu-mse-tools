@@ -230,13 +230,9 @@ export async function mount(stage, side) {
         'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: cornerInk(label),
       }, label));
     });
-    let spots;
-    try {
-      const { p1, p2 } = ends(state);
-      spots = [['P1', p1, cornerInk('A')], ['P2', p2, cornerInk('B')]];
-    } catch {
-      return;
-    }
+    const cut = ends(state);
+    if (!cut) return;
+    const spots = [['P1', cut.p1, cornerInk('A')], ['P2', cut.p2, cornerInk('B')]];
     const [ax, ay] = xyOf(spots[0][1], scale, origin);
     const [bx, by] = xyOf(spots[1][1], scale, origin);
     tri.appendChild(el('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: ink, 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }));
@@ -337,8 +333,10 @@ export async function mount(stage, side) {
       let binHorizT = null;
       let binarySide = '三元变温垂直截面';
       let isBinaryEdge = false;
-      try {
-        ({ p1: p1W, p2: p2W } = ends(state));
+      // 端点不合法时保持基础信息。
+      const cut = ends(state);
+      if (cut) {
+        ({ p1: p1W, p2: p2W } = cut);
         labels = sectionLabels(model, p1W, p2W);
         const pNames = ['A', 'B', 'C'];
         const zeroAxes = [0, 1, 2].filter((k) => state.p1[k] === 0 && state.p2[k] === 0);
@@ -353,8 +351,6 @@ export async function mount(stage, side) {
             if (binHorizT == null) binHorizT = l.pts[0][1];
           }
         }
-      } catch {
-        // 端点校验失败时保持基础信息
       }
       const pText = (arr) => arr.map((v) => `${v}%`).join('/');
       if (state.vertPick && !state.error) {

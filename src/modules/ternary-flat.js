@@ -488,10 +488,11 @@ export function flatPainter({ state, svg, legend, surfaceZ, shared }) {
     const isoOpacity = model.id === 'isomorph' ? 0.38 : 1;
     const board = labelBoard();
     const stageHalo = cssVar('--stage-cool');
-    try {
-      const { p1, p2 } = ends(state);
-      const a = xyOf(p1, scale, origin);
-      const b = xyOf(p2, scale, origin);
+    // 端点不合法时投影上不画切线，侧栏给出原因。
+    const cut = ends(state);
+    if (cut) {
+      const a = xyOf(cut.p1, scale, origin);
+      const b = xyOf(cut.p2, scale, origin);
       const cutOpacity = model.id === 'isomorph' ? 0.35 : 1;
       svg.appendChild(el('line', {
         x1: a[0], y1: a[1], x2: b[0], y2: b[1],
@@ -501,8 +502,6 @@ export function flatPainter({ state, svg, legend, surfaceZ, shared }) {
       svg.appendChild(el('text', { x: b[0], y: b[1] - 8, 'font-size': 12, fill: dir, opacity: cutOpacity }, 'P2'));
       board.reserve(board.boxOf(a[0], a[1] - 8, 18, 'start'));
       board.reserve(board.boxOf(b[0], b[1] - 8, 18, 'start'));
-    } catch {
-      // 端点不合法时投影上不画切线，侧栏给出原因。
     }
     for (const [label, w] of [['A', corners[0]], ['B', corners[1]], ['C', corners[2]]]) {
       const [cx, cy] = xyOf(w, scale, origin);

@@ -103,6 +103,12 @@ const SCRIPTS = {
     ['darkProj', (p) => p.$eval('#modes button[data-view="proj"]', (e) => e.click())],
     ['narrow', (p) => p.setViewportSize({ width: 390, height: 800 })],
     ['narrowIso', (p) => p.$eval('#modes button[data-view="iso"]', (e) => e.click())],
+    // 垂直截面端点不合法（三项之和不是 100）：各画面照常画，只是不画切线。
+    ['badEndVert', async (p) => { await p.$eval('#modes button[data-view="vert"]', (e) => e.click()); await p.$eval('input[data-end="p1"][data-i="0"]', (e) => { e.value = 90; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); }],
+    ['badEndProj', (p) => p.$eval('#modes button[data-view="proj"]', (e) => e.click())],
+    ['badEndSpace', (p) => p.$eval('#modes button[data-view="space"]', (e) => e.click())],
+    ['goodEnd', (p) => p.$eval('input[data-end="p1"][data-i="0"]', (e) => { e.value = 100; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); })],
+    ['goodEndVert', (p) => p.$eval('#modes button[data-view="vert"]', (e) => e.click())],
   ],
   'fe-c': [
     ['load', async () => {}],

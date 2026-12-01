@@ -10,22 +10,25 @@ function isoHalfPx(text) {
   return Math.max(width / 2, 8);
 }
 
-function isoBoxInside(px, py, half, halfH, poly, scale) {
-  const corners = [
+// 字框四角换算成成分。
+function boxCornerWeights(px, py, half, halfH, scale) {
+  return [
     [px - half, py - halfH],
     [px + half, py - halfH],
     [px + half, py + halfH],
     [px - half, py + halfH],
-  ];
-  return corners.every(([x, y]) => {
-    const w = fromXY(x / scale, y / scale);
-    return w[0] > 0.004 && w[1] > 0.004 && w[2] > 0.004 && contains(w, poly);
-  });
+  ].map(([x, y]) => fromXY(x / scale, y / scale));
 }
 
-function isoHome(item, scale) {
-  const site = labelClearance(item.row.polygon, scale);
-  if (!site.point) return null;
+const insideTriangle = (w) => w[0] > 0.004 && w[1] > 0.004 && w[2] > 0.004;
+
+function isoBoxInside(px, py, half, halfH, poly, scale) {
+  return boxCornerWeights(px, py, half, halfH, scale).every((w) => insideTriangle(w) && contains(w, poly));
+}
+
+// 字放在相区内最空的点上时的候选：原字号和 0.85 倍，各自要求那里留得下字宽。
+function homeCandidates(item, site, scale) {
+  const out = [];
   for (const font of [1, 0.85]) {
     const half = isoHalfPx(item.caption) * font;
     const halfH = 8 * font;
@@ -34,9 +37,15 @@ function isoHome(item, scale) {
     const [x, y] = toXY(site.point);
     const px = x * scale;
     const py = y * scale;
-    return { x0: px - half, y0: py - halfH, x1: px + half, y1: py + halfH };
+    out.push({ font, half, halfH, px, py, box: { x0: px - half, y0: py - halfH, x1: px + half, y1: py + halfH } });
   }
-  return null;
+  return out;
+}
+
+function isoHome(item, scale) {
+  const site = labelClearance(item.row.polygon, scale);
+  if (!site.point) return null;
+  return homeCandidates(item, site, scale)[0]?.box ?? null;
 }
 
 function circleHitsBox(x, y, r, box) {
@@ -124,15 +133,7 @@ function placeIsoCaption(item, scale, taken, hosts, reserved, anchors, leaderFir
   const hitsAnchor = (box) => anchors.some((dot) => circleHitsBox(dot.x, dot.y, 2.2, box));
   const overlaps = (box) => hitsAnchor(box) || taken.some((other) => gapBoxes(box, other) < 4);
   const blocked = (px, py) => taken.some((box) => circleHitsBox(px, py, 2.2, box));
-  for (const font of [1, 0.85]) {
-    const half = isoHalfPx(item.caption) * font;
-    const halfH = 8 * font;
-    const need = Math.min(half, 22) + 6;
-    if (!(site.px >= need)) continue;
-    const [x, y] = toXY(site.point);
-    const px = x * scale;
-    const py = y * scale;
-    const box = { x0: px - half, y0: py - halfH, x1: px + half, y1: py + halfH };
+  for (const { font, half, halfH, px, py, box } of homeCandidates(item, site, scale)) {
     if (overlaps(box) || blocked(px, py)) continue;
     return {
       box,
@@ -366,16 +367,7 @@ function placeIsoCaption(item, scale, taken, hosts, reserved, anchors, leaderFir
 const isoCache = memo();
 
 function boxInTriangle(px, py, half, halfH, scale) {
-  const corners = [
-    [px - half, py - halfH],
-    [px + half, py - halfH],
-    [px + half, py + halfH],
-    [px - half, py + halfH],
-  ];
-  return corners.every(([x, y]) => {
-    const w = fromXY(x / scale, y / scale);
-    return w[0] > 0.004 && w[1] > 0.004 && w[2] > 0.004;
-  });
+  return boxCornerWeights(px, py, half, halfH, scale).every(insideTriangle);
 }
 
 function spotBox(spot) {

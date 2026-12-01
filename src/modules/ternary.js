@@ -1639,370 +1639,11 @@ export async function mount(stage, side) {
     }
     const origin = [70, 560];
     const scale = 500;
+    const corners = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
     let drawScale = scale;
     let drawOrigin = origin;
-    const corners = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-    if (state.mode === 'iso') {
-      const rows = horizontal(model, state.T);
-      const labeled = new Map();
-      for (const row of rows) {
-        const area = compArea(row.polygon);
-        const caption = row.label || row.name;
-        const prev = labeled.get(caption);
-        if (!prev || area > prev.area) labeled.set(caption, { area, poly: row.polygon, kind: row.kind, name: row.name, row });
-      }
-      // 三角形倒放，C 角两侧是空白。图例放左下角，两列竖排，不压三角形。
-      const isoScale = 520;
-      const isoOrigin = [(640 - isoScale) / 2, 84 + isoScale * (Math.sqrt(3) / 2)];
-      const legendCols = 2;
-      const legendPitch = 14;
-      const legendRows = Math.ceil(labeled.size / legendCols);
-      const legendTop = isoOrigin[1] - (legendRows - 1) * legendPitch;
-      drawScale = isoScale;
-      drawOrigin = isoOrigin;
-      const drawn = [];
-      for (let i = rows.length - 1; i >= 0; i -= 1) {
-        const row = rows[i];
-        if (row.polygon.length < 3) continue;
-        const d = regionD(row, isoScale, isoOrigin);
-        const path = el('path', {
-          d,
-          fill: paintOf(row.name),
-          'fill-opacity': TERNARY_PAINT.sectionFill,
-        });
-        path.appendChild(el('title', {}, row.name));
-        svg.appendChild(path);
-        drawn.push(d);
-      }
-      drawCompositionGrid(isoScale, isoOrigin);
-      if (model.id === 'insoluble') {
-        for (const row of rows) {
-          for (const [p, q] of liquidFanTies(row)) {
-            const a = xyOf(p, isoScale, isoOrigin);
-            const b = xyOf(q, isoScale, isoOrigin);
-            svg.appendChild(el('line', {
-              x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: ink, 'stroke-opacity': 0.42, 'stroke-width': 0.7,
-            }));
-          }
-        }
-      }
-      if (model.id === 'isomorph') {
-        // 结线常和网格线近乎平行，用 L+α 的描边色和网格分开。
-        const tieInk = sectionLineStyle('L+α', null, themeNow()).color;
-        for (const [l, s] of isoTies(state.T)) segment(l, s, isoScale, isoOrigin, { stroke: tieInk, 'stroke-opacity': 0.75, 'stroke-width': 1 });
-        const wIso = alloyW();
-        if (wIso) {
-          const darkIso = themeNow() === 'dark';
-          const liqCol = darkIso ? '#7cb8e8' : '#2e6e9e';
-          const solCol = cssVar('--plane');
-          const bfIso = isoButterfly(wIso, state.isoAnim.full ? null : state.T, 36);
-          if (bfIso.liquidWing.length >= 3) {
-            svg.appendChild(el('path', { d: polyPath(bfIso.liquidWing, isoScale, isoOrigin, true), fill: liqCol, 'fill-opacity': 0.13 }));
-          }
-          if (bfIso.solidWing.length >= 3) {
-            svg.appendChild(el('path', { d: polyPath(bfIso.solidWing, isoScale, isoOrigin, true), fill: solCol, 'fill-opacity': 0.16 }));
-          }
-          svg.appendChild(el('path', {
-            d: polyPath(bfIso.full.map((r) => r.liquid), isoScale, isoOrigin, false),
-            fill: 'none', stroke: liqCol, 'stroke-opacity': 0.46, 'stroke-width': 1.3, 'stroke-dasharray': '3 3',
-          }));
-          svg.appendChild(el('path', {
-            d: polyPath(bfIso.full.map((r) => r.alpha), isoScale, isoOrigin, false),
-            fill: 'none', stroke: solCol, 'stroke-opacity': 0.46, 'stroke-width': 1.3, 'stroke-dasharray': '3 3',
-          }));
-          if (bfIso.full.length) {
-            const [ax0, ay0] = xyOf(bfIso.full[0].alpha, isoScale, isoOrigin);
-            const [lxN, lyN] = xyOf(bfIso.full[bfIso.full.length - 1].liquid, isoScale, isoOrigin);
-            svg.appendChild(el('circle', { cx: ax0, cy: ay0, r: 2.8, fill: solCol, 'fill-opacity': 0.7 }));
-            svg.appendChild(el('circle', { cx: lxN, cy: lyN, r: 2.8, fill: liqCol, 'fill-opacity': 0.7 }));
-          }
-        }
-      }
-      for (const d of drawn) {
-        svg.appendChild(el('path', {
-          d, fill: 'none', stroke: ink,
-          'stroke-opacity': TERNARY_PAINT.sectionStroke,
-          'stroke-width': 1.1, 'stroke-linejoin': 'round',
-        }));
-      }
-      svg.appendChild(el('path', { d: polyPath(corners, isoScale, isoOrigin), fill: 'none', stroke: ink, 'stroke-width': 1.4 }));
-      if (model.id === 'isomorph') drawAlloyTie(model, isoScale, isoOrigin, dir);
-      else if (alloyW()) dot(alloyW(), isoScale, isoOrigin, dir, 'O');
-      for (const row of rows) {
-        if (row.polygon.length === 2) {
-          const a = xyOf(row.polygon[0], isoScale, isoOrigin);
-          const b = xyOf(row.polygon[1], isoScale, isoOrigin);
-          svg.appendChild(el('line', {
-            x1: a[0], y1: a[1], x2: b[0], y2: b[1],
-            stroke: paintOf(row.name), 'stroke-width': 2.6, 'stroke-linecap': 'round',
-          }));
-        } else if (row.polygon.length === 1) {
-          const [x, y] = xyOf(row.polygon[0], isoScale, isoOrigin);
-          svg.appendChild(el('circle', { cx: x, cy: y, r: 3.2, fill: paintOf(row.name) }));
-        }
-      }
-      for (const part of rows.find((row) => row.parts)?.parts || []) {
-        const e = xyOf(part.polygon[2], isoScale, isoOrigin);
-        const corner = xyOf(part.polygon[0], isoScale, isoOrigin);
-        svg.appendChild(el('line', {
-          x1: e[0], y1: e[1], x2: corner[0], y2: corner[1], stroke: ink, 'stroke-width': 1.1, 'stroke-dasharray': '6 4',
-        }));
-      }
-      for (const [, spot] of labeled) {
-        const keep = spot.kind === '三相' || spot.kind === '四相平面' ? spot.area > 0.0015 : spot.area > 0.01;
-        if (!keep) continue;
-        drawPhaseTags(svg, spot.row, isoScale, isoOrigin);
-      }
-      for (const spot of isothermCaptions(model, state.T, isoScale)) {
-        const [x, y] = xyOf(spot.point, isoScale, isoOrigin);
-        if (spot.leader && spot.anchor) {
-          const [ax, ay] = xyOf(spot.anchor, isoScale, isoOrigin);
-          const dx = x - ax;
-          const dy = y - ay;
-          const halfH = spot.halfH || 8;
-          const fit = Math.min(spot.half / Math.abs(dx || 1e-9), halfH / Math.abs(dy || 1e-9));
-          const tipX = x - dx * fit;
-          const tipY = y - dy * fit;
-          svg.appendChild(el('line', {
-            x1: ax, y1: ay, x2: tipX, y2: tipY, stroke: muted, 'stroke-width': 0.7,
-          }));
-          svg.appendChild(el('circle', { cx: ax, cy: ay, r: 2.2, fill: muted }));
-        }
-        svg.appendChild(el('text', {
-          x, y, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
-          'font-size': 14 * (spot.scale || 1), fill: ink,
-          ...(spot.rotate != null ? { transform: `rotate(${-spot.rotate} ${x} ${y})` } : {}),
-        }, spot.caption));
-      }
-      [...labeled.entries()].forEach(([caption, spot], index) => {
-        const x = 12 + (index % legendCols) * 84;
-        const y = legendTop + Math.floor(index / legendCols) * legendPitch;
-        svg.appendChild(el('rect', { x, y: y - 8, width: 9, height: 9, fill: paintOf(spot.name) }));
-        svg.appendChild(el('text', { x: x + 12, y, 'font-size': 11, fill: ink }, caption));
-      });
-      // 结线只画互不溶 L+X 的扇（图 8.13）。图 8.10 的结线是杠杆示例，不是相界。
-      // 那两条等 C 线横贯 α+β，画成实线就是用户看见的水平缝。杠杆仍走 amounts。
-    } else {
-      svg.appendChild(el('path', { d: polyPath(corners, scale, origin), fill: 'none', stroke: ink, 'stroke-width': 1.4 }));
-      const plane = model.regions.find((row) => row.kind === '四相平面');
-      if (plane) {
-        const poly = horizontal(model, plane.range[0]).find((row) => row.id === plane.id)?.polygon || [];
-        if (poly.length) {
-          svg.appendChild(el('path', {
-            d: polyPath(poly, scale, origin),
-            fill: paintOf(plane.name),
-            'fill-opacity': TERNARY_PAINT.sectionFill,
-            stroke: ink,
-            'stroke-opacity': TERNARY_PAINT.sectionStroke,
-            'stroke-width': 1.1,
-          }));
-        }
-      }
-      drawCompositionGrid(scale, origin);
-      const nProj = 28;
-      // 匀晶的液相等温线是直线，网格追线会断成短截被滤掉，直接取精确线段。
-      const isoLines = () => (model.isotherms || []).map((t) => ({ t, line: isoLiquidus(t).map(toXY) })).filter((row) => row.line.length);
-      const contours = model.id === 'insoluble' || model.id === 'limited'
-        ? liquidArcs(model)
-        : model.id === 'isomorph' ? isoLines() : contourLines(relaxGrid(heightGrid(model, 'liquidus', nProj), nProj), nProj, model.isotherms || []);
-      const isoOpacity = model.id === 'isomorph' ? 0.38 : 1;
-      const contourArcsByT = new Map();
-      for (const { t, line } of contours) {
-        const pxPts = [];
-        for (let i = 0; i < line.length - 1; i += 1) {
-          const a = [origin[0] + line[i][0] * scale, origin[1] - line[i][1] * scale];
-          const b = [origin[0] + line[i + 1][0] * scale, origin[1] - line[i + 1][1] * scale];
-          if (!pxPts.length) pxPts.push(a);
-          pxPts.push(b);
-          svg.appendChild(el('line', {
-            x1: a[0], y1: a[1], x2: b[0], y2: b[1],
-            stroke: cssVar('--ink-soft'), 'stroke-width': model.id === 'isomorph' ? 1.1 : 1.3,
-            'stroke-opacity': isoOpacity,
-          }));
-        }
-        if (pxPts.length) {
-          const group = contourArcsByT.get(t) || [];
-          group.push(pxPts);
-          contourArcsByT.set(t, group);
-        }
-      }
-      if (model.id === 'isomorph') drawButterfly(scale, origin, ink);
-      else if (alloyW()) dot(alloyW(), scale, origin, ink, 'O');
-      for (const line of model.lines) {
-        const a = xyOf(line.from, scale, origin);
-        const b = xyOf(line.to, scale, origin);
-        svg.appendChild(el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: dir, 'stroke-width': 1.6 }));
-        svg.appendChild(el('path', { d: svgArrowHead(a, b, 1.6), fill: dir }));
-      }
-      const placedBoxes = [];
-      const overlaps = (box) => placedBoxes.some((b) => !(box.x1 < b.x0 || box.x0 > b.x1 || box.y1 < b.y0 || box.y0 > b.y1));
-      const pushBox = (cx, cy, wText, anchor) => {
-        const x0 = anchor === 'start' ? cx : anchor === 'end' ? cx - wText : cx - wText / 2;
-        return { x0: x0 - 3, x1: x0 + wText + 3, y0: cy - 9, y1: cy + 9 };
-      };
-      try {
-        const { p1, p2 } = ends();
-        const a = xyOf(p1, scale, origin);
-        const b = xyOf(p2, scale, origin);
-        const cutOpacity = model.id === 'isomorph' ? 0.35 : 1;
-        svg.appendChild(el('line', {
-          x1: a[0], y1: a[1], x2: b[0], y2: b[1],
-          stroke: dir, 'stroke-width': 1.4, 'stroke-dasharray': '5 4', 'stroke-opacity': cutOpacity,
-        }));
-        svg.appendChild(el('text', { x: a[0], y: a[1] - 8, 'font-size': 12, fill: dir, opacity: cutOpacity }, 'P1'));
-        svg.appendChild(el('text', { x: b[0], y: b[1] - 8, 'font-size': 12, fill: dir, opacity: cutOpacity }, 'P2'));
-        placedBoxes.push(pushBox(a[0], a[1] - 8, 18, 'start'), pushBox(b[0], b[1] - 8, 18, 'start'));
-      } catch {
-        // 端点不合法时投影上不画切线，侧栏给出原因。
-      }
-      for (const [label, w] of [['A', corners[0]], ['B', corners[1]], ['C', corners[2]]]) {
-        const [cx, cy] = xyOf(w, scale, origin);
-        const above = label === 'C' ? 28 : -18;
-        placedBoxes.push(pushBox(cx, cy + above, 22, 'middle'));
-      }
-      const ow = alloyW();
-      if (ow) {
-        const [ox, oy] = xyOf(ow, scale, origin);
-        placedBoxes.push(pushBox(ox + 7, oy - 6, 16, 'start'));
-      }
-
-      const stageHalo = cssVar('--stage-cool');
-      const marks = featureMarks(model);
-      if (marks?.points?.length) {
-        const featColor = markInk();
-        for (const point of marks.points) {
-          const [px, py] = xyOf(point.w, scale, origin);
-          svg.appendChild(el('circle', { cx: px, cy: py, r: 3.2, fill: featColor }));
-          const wEst = point.text.length * 9 + 6;
-          const candidates = point.w[2] < 1e-4
-            ? [[0, -10, 'middle'], [0, 13, 'middle']]
-            : point.w[1] < 1e-4
-              ? [[-9, 4, 'end'], [10, 4, 'start']]
-              : point.w[0] < 1e-4
-                ? [[9, 4, 'start'], [-10, 4, 'end']]
-                : [[8, -6, 'start'], [-8, -6, 'end'], [8, 12, 'start'], [-8, 12, 'end'], [0, -11, 'middle']];
-          let chosen = candidates[0];
-          for (const cand of candidates) {
-            const box = pushBox(px + cand[0], py + cand[1], wEst, cand[2]);
-            if (box.x0 >= 6 && box.x1 <= 634 && box.y0 >= 40 && box.y1 <= 634 && !overlaps(box)) {
-              chosen = cand;
-              break;
-            }
-          }
-          const tx = px + chosen[0];
-          const ty = py + chosen[1];
-          placedBoxes.push(pushBox(tx, ty, wEst, chosen[2]));
-          svg.appendChild(el('text', {
-            x: tx, y: ty, 'text-anchor': chosen[2], 'dominant-baseline': 'middle',
-            'font-size': 12, 'font-weight': 700, fill: featColor,
-            stroke: stageHalo, 'stroke-width': 2.5, 'paint-order': 'stroke',
-          }, point.text));
-        }
-      }
-
-      if (model.id === 'limited') {
-        const solidusInfo = limitedSolidusRidges(model);
-        const solidusCol = cssVar('--plane');
-        for (const seg of solidusInfo.ridges) {
-          const a = xyOf(seg.from, scale, origin);
-          const b = xyOf(seg.to, scale, origin);
-          svg.appendChild(el('line', {
-            x1: a[0], y1: a[1], x2: b[0], y2: b[1],
-            stroke: solidusCol, 'stroke-opacity': 0.65, 'stroke-width': 1.2, 'stroke-dasharray': '4 3',
-          }));
-        }
-        for (const pt of solidusInfo.corners) {
-          const [px, py] = xyOf(pt.w, scale, origin);
-          svg.appendChild(el('circle', { cx: px, cy: py, r: 2.8, fill: solidusCol, stroke: stageHalo, 'stroke-width': 1 }));
-          const wEst = 14;
-          const candidates = [[8, -7, 'start'], [-8, -7, 'end'], [8, 11, 'start'], [-8, 11, 'end'], [0, -11, 'middle'], [0, 12, 'middle']];
-          let chosen = candidates[0];
-          for (const cand of candidates) {
-            const box = pushBox(px + cand[0], py + cand[1], wEst, cand[2]);
-            if (box.x0 >= 6 && box.x1 <= 634 && box.y0 >= 40 && box.y1 <= 634 && !overlaps(box)) {
-              chosen = cand;
-              break;
-            }
-          }
-          const tx = px + chosen[0];
-          const ty = py + chosen[1];
-          placedBoxes.push(pushBox(tx, ty, wEst, chosen[2]));
-          svg.appendChild(el('text', {
-            x: tx, y: ty, 'text-anchor': chosen[2], 'dominant-baseline': 'middle',
-            'font-size': 12, 'font-weight': 700, fill: solidusCol,
-            stroke: stageHalo, 'stroke-width': 2.5, 'paint-order': 'stroke',
-          }, pt.text));
-        }
-      }
-
-      // 等温线数值标签在避开特征点、固相顶点与切线标注后放置
-      for (const [t, arcs] of contourArcsByT.entries()) {
-        const text = t.toFixed(2);
-        const wEst = 28;
-        let spot = null;
-        const orderFn = (pts) => (model.id === 'isomorph'
-          ? [pts[0], pts[pts.length - 1], pts[Math.floor(pts.length / 2)]]
-          : [pts[Math.floor(pts.length / 2)], pts[Math.floor(pts.length * 0.25)], pts[Math.floor(pts.length * 0.75)], pts[0]]);
-        for (const pts of arcs) {
-          for (const pt of orderFn(pts)) {
-            for (const [dx, dy, anchor] of [[0, -7, 'middle'], [5, 0, 'start'], [-5, 0, 'end'], [0, 9, 'middle']]) {
-              const cx = pt[0] + dx;
-              const cy = pt[1] + dy;
-              const box = pushBox(cx, cy, wEst, anchor);
-              if (box.x0 >= 8 && box.x1 <= 632 && box.y0 >= 40 && box.y1 <= 630 && !overlaps(box)) {
-                spot = { cx, cy, anchor, box };
-                break;
-              }
-            }
-            if (spot) break;
-          }
-          if (spot) break;
-        }
-        if (spot) {
-          placedBoxes.push(spot.box);
-          svg.appendChild(el('text', {
-            x: spot.cx, y: spot.cy, 'text-anchor': spot.anchor, 'dominant-baseline': 'middle',
-            'font-size': 11.5, fill: muted, opacity: isoOpacity,
-            stroke: stageHalo, 'stroke-width': 2.5, 'paint-order': 'stroke',
-          }, text));
-        }
-      }
-
-      const valleys = model.lines.map((l) => [xyOf(l.from, scale, origin), xyOf(l.to, scale, origin)]);
-      const distToSeg = (px, py, [ax, ay], [bx, by]) => {
-        const vx = bx - ax;
-        const vy = by - ay;
-        const den = vx * vx + vy * vy || 1;
-        const t = Math.min(1, Math.max(0, ((px - ax) * vx + (py - ay) * vy) / den));
-        return Math.hypot(px - (ax + vx * t), py - (ay + vy * t));
-      };
-      const triEdges = [
-        [xyOf(corners[0], scale, origin), xyOf(corners[1], scale, origin)],
-        [xyOf(corners[1], scale, origin), xyOf(corners[2], scale, origin)],
-        [xyOf(corners[2], scale, origin), xyOf(corners[0], scale, origin)],
-      ];
-      for (const [solid, pts] of primaryCandidates(model).entries()) {
-        const label = `初晶 ${solid}`;
-        let best = null;
-        for (const w of pts) {
-          const [px, py] = xyOf(w, scale, origin);
-          const box = pushBox(px, py, 44, 'middle');
-          if (overlaps(box)) continue;
-          const dEdge = Math.min(...triEdges.map((seg) => distToSeg(px, py, seg[0], seg[1])));
-          const dVal = valleys.length ? Math.min(...valleys.map((seg) => distToSeg(px, py, seg[0], seg[1]))) : 999;
-          const score = Math.min(dEdge, dVal);
-          if (!best || score > best.score) best = { px, py, box, score };
-        }
-        if (best) {
-          placedBoxes.push(best.box);
-          svg.appendChild(el('text', {
-            x: best.px, y: best.py, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
-            'font-size': 13, 'font-weight': 600, fill: ink,
-            stroke: stageHalo, 'stroke-width': 3, 'paint-order': 'stroke',
-          }, label));
-        }
-      }
-    }
+    if (state.mode === 'iso') [drawScale, drawOrigin] = drawIsoSection(model, ink, muted, dir, corners);
+    else drawProjection(model, ink, muted, dir, scale, origin, corners);
     const names = [['A', corners[0]], ['B', corners[1]], ['C', corners[2]]];
     for (const [label, w] of names) {
       const [x, y] = xyOf(w, drawScale, drawOrigin);
@@ -2017,6 +1658,371 @@ export async function mount(stage, side) {
     const titleText = state.mode === 'iso' ? `等温截面 T = ${state.T.toFixed(2)}` : projTitle;
     svg.appendChild(el('text', { x: 24, y: 32, 'font-size': 15, fill: muted }, titleText));
     svg.setAttribute('aria-label', `${model.name} ${state.mode === 'iso' ? `等温截面图，T = ${state.T.toFixed(2)}` : '投影图，箭头沿降温方向'}`);
+  }
+
+  // 等温截面：相区填色、成分网格、结线与三相三角形、相区名和等温线说明。返回取景比例与原点。
+  function drawIsoSection(model, ink, muted, dir, corners) {
+    const rows = horizontal(model, state.T);
+    const labeled = new Map();
+    for (const row of rows) {
+      const area = compArea(row.polygon);
+      const caption = row.label || row.name;
+      const prev = labeled.get(caption);
+      if (!prev || area > prev.area) labeled.set(caption, { area, poly: row.polygon, kind: row.kind, name: row.name, row });
+    }
+    // 三角形倒放，C 角两侧是空白。图例放左下角，两列竖排，不压三角形。
+    const isoScale = 520;
+    const isoOrigin = [(640 - isoScale) / 2, 84 + isoScale * (Math.sqrt(3) / 2)];
+    const legendCols = 2;
+    const legendPitch = 14;
+    const legendRows = Math.ceil(labeled.size / legendCols);
+    const legendTop = isoOrigin[1] - (legendRows - 1) * legendPitch;
+    const drawn = [];
+    for (let i = rows.length - 1; i >= 0; i -= 1) {
+      const row = rows[i];
+      if (row.polygon.length < 3) continue;
+      const d = regionD(row, isoScale, isoOrigin);
+      const path = el('path', {
+        d,
+        fill: paintOf(row.name),
+        'fill-opacity': TERNARY_PAINT.sectionFill,
+      });
+      path.appendChild(el('title', {}, row.name));
+      svg.appendChild(path);
+      drawn.push(d);
+    }
+    drawCompositionGrid(isoScale, isoOrigin);
+    if (model.id === 'insoluble') {
+      for (const row of rows) {
+        for (const [p, q] of liquidFanTies(row)) {
+          const a = xyOf(p, isoScale, isoOrigin);
+          const b = xyOf(q, isoScale, isoOrigin);
+          svg.appendChild(el('line', {
+            x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: ink, 'stroke-opacity': 0.42, 'stroke-width': 0.7,
+          }));
+        }
+      }
+    }
+    if (model.id === 'isomorph') {
+      // 结线常和网格线近乎平行，用 L+α 的描边色和网格分开。
+      const tieInk = sectionLineStyle('L+α', null, themeNow()).color;
+      for (const [l, s] of isoTies(state.T)) segment(l, s, isoScale, isoOrigin, { stroke: tieInk, 'stroke-opacity': 0.75, 'stroke-width': 1 });
+      const wIso = alloyW();
+      if (wIso) {
+        const darkIso = themeNow() === 'dark';
+        const liqCol = darkIso ? '#7cb8e8' : '#2e6e9e';
+        const solCol = cssVar('--plane');
+        const bfIso = isoButterfly(wIso, state.isoAnim.full ? null : state.T, 36);
+        if (bfIso.liquidWing.length >= 3) {
+          svg.appendChild(el('path', { d: polyPath(bfIso.liquidWing, isoScale, isoOrigin, true), fill: liqCol, 'fill-opacity': 0.13 }));
+        }
+        if (bfIso.solidWing.length >= 3) {
+          svg.appendChild(el('path', { d: polyPath(bfIso.solidWing, isoScale, isoOrigin, true), fill: solCol, 'fill-opacity': 0.16 }));
+        }
+        svg.appendChild(el('path', {
+          d: polyPath(bfIso.full.map((r) => r.liquid), isoScale, isoOrigin, false),
+          fill: 'none', stroke: liqCol, 'stroke-opacity': 0.46, 'stroke-width': 1.3, 'stroke-dasharray': '3 3',
+        }));
+        svg.appendChild(el('path', {
+          d: polyPath(bfIso.full.map((r) => r.alpha), isoScale, isoOrigin, false),
+          fill: 'none', stroke: solCol, 'stroke-opacity': 0.46, 'stroke-width': 1.3, 'stroke-dasharray': '3 3',
+        }));
+        if (bfIso.full.length) {
+          const [ax0, ay0] = xyOf(bfIso.full[0].alpha, isoScale, isoOrigin);
+          const [lxN, lyN] = xyOf(bfIso.full[bfIso.full.length - 1].liquid, isoScale, isoOrigin);
+          svg.appendChild(el('circle', { cx: ax0, cy: ay0, r: 2.8, fill: solCol, 'fill-opacity': 0.7 }));
+          svg.appendChild(el('circle', { cx: lxN, cy: lyN, r: 2.8, fill: liqCol, 'fill-opacity': 0.7 }));
+        }
+      }
+    }
+    for (const d of drawn) {
+      svg.appendChild(el('path', {
+        d, fill: 'none', stroke: ink,
+        'stroke-opacity': TERNARY_PAINT.sectionStroke,
+        'stroke-width': 1.1, 'stroke-linejoin': 'round',
+      }));
+    }
+    svg.appendChild(el('path', { d: polyPath(corners, isoScale, isoOrigin), fill: 'none', stroke: ink, 'stroke-width': 1.4 }));
+    if (model.id === 'isomorph') drawAlloyTie(model, isoScale, isoOrigin, dir);
+    else if (alloyW()) dot(alloyW(), isoScale, isoOrigin, dir, 'O');
+    for (const row of rows) {
+      if (row.polygon.length === 2) {
+        const a = xyOf(row.polygon[0], isoScale, isoOrigin);
+        const b = xyOf(row.polygon[1], isoScale, isoOrigin);
+        svg.appendChild(el('line', {
+          x1: a[0], y1: a[1], x2: b[0], y2: b[1],
+          stroke: paintOf(row.name), 'stroke-width': 2.6, 'stroke-linecap': 'round',
+        }));
+      } else if (row.polygon.length === 1) {
+        const [x, y] = xyOf(row.polygon[0], isoScale, isoOrigin);
+        svg.appendChild(el('circle', { cx: x, cy: y, r: 3.2, fill: paintOf(row.name) }));
+      }
+    }
+    for (const part of rows.find((row) => row.parts)?.parts || []) {
+      const e = xyOf(part.polygon[2], isoScale, isoOrigin);
+      const corner = xyOf(part.polygon[0], isoScale, isoOrigin);
+      svg.appendChild(el('line', {
+        x1: e[0], y1: e[1], x2: corner[0], y2: corner[1], stroke: ink, 'stroke-width': 1.1, 'stroke-dasharray': '6 4',
+      }));
+    }
+    for (const [, spot] of labeled) {
+      const keep = spot.kind === '三相' || spot.kind === '四相平面' ? spot.area > 0.0015 : spot.area > 0.01;
+      if (!keep) continue;
+      drawPhaseTags(svg, spot.row, isoScale, isoOrigin);
+    }
+    for (const spot of isothermCaptions(model, state.T, isoScale)) {
+      const [x, y] = xyOf(spot.point, isoScale, isoOrigin);
+      if (spot.leader && spot.anchor) {
+        const [ax, ay] = xyOf(spot.anchor, isoScale, isoOrigin);
+        const dx = x - ax;
+        const dy = y - ay;
+        const halfH = spot.halfH || 8;
+        const fit = Math.min(spot.half / Math.abs(dx || 1e-9), halfH / Math.abs(dy || 1e-9));
+        const tipX = x - dx * fit;
+        const tipY = y - dy * fit;
+        svg.appendChild(el('line', {
+          x1: ax, y1: ay, x2: tipX, y2: tipY, stroke: muted, 'stroke-width': 0.7,
+        }));
+        svg.appendChild(el('circle', { cx: ax, cy: ay, r: 2.2, fill: muted }));
+      }
+      svg.appendChild(el('text', {
+        x, y, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
+        'font-size': 14 * (spot.scale || 1), fill: ink,
+        ...(spot.rotate != null ? { transform: `rotate(${-spot.rotate} ${x} ${y})` } : {}),
+      }, spot.caption));
+    }
+    [...labeled.entries()].forEach(([caption, spot], index) => {
+      const x = 12 + (index % legendCols) * 84;
+      const y = legendTop + Math.floor(index / legendCols) * legendPitch;
+      svg.appendChild(el('rect', { x, y: y - 8, width: 9, height: 9, fill: paintOf(spot.name) }));
+      svg.appendChild(el('text', { x: x + 12, y, 'font-size': 11, fill: ink }, caption));
+    });
+    // 结线只画互不溶 L+X 的扇（图 8.13）。图 8.10 的结线是杠杆示例，不是相界。
+    // 那两条等 C 线横贯 α+β，画成实线就是用户看见的水平缝。杠杆仍走 amounts。
+    return [isoScale, isoOrigin];
+  }
+
+  // 液相面投影：四相平面、等温线、谷线与降温箭头、特征点、初晶区名。
+  function drawProjection(model, ink, muted, dir, scale, origin, corners) {
+    svg.appendChild(el('path', { d: polyPath(corners, scale, origin), fill: 'none', stroke: ink, 'stroke-width': 1.4 }));
+    const plane = model.regions.find((row) => row.kind === '四相平面');
+    if (plane) {
+      const poly = horizontal(model, plane.range[0]).find((row) => row.id === plane.id)?.polygon || [];
+      if (poly.length) {
+        svg.appendChild(el('path', {
+          d: polyPath(poly, scale, origin),
+          fill: paintOf(plane.name),
+          'fill-opacity': TERNARY_PAINT.sectionFill,
+          stroke: ink,
+          'stroke-opacity': TERNARY_PAINT.sectionStroke,
+          'stroke-width': 1.1,
+        }));
+      }
+    }
+    drawCompositionGrid(scale, origin);
+    const nProj = 28;
+    // 匀晶的液相等温线是直线，网格追线会断成短截被滤掉，直接取精确线段。
+    const isoLines = () => (model.isotherms || []).map((t) => ({ t, line: isoLiquidus(t).map(toXY) })).filter((row) => row.line.length);
+    const contours = model.id === 'insoluble' || model.id === 'limited'
+      ? liquidArcs(model)
+      : model.id === 'isomorph' ? isoLines() : contourLines(relaxGrid(heightGrid(model, 'liquidus', nProj), nProj), nProj, model.isotherms || []);
+    const isoOpacity = model.id === 'isomorph' ? 0.38 : 1;
+    const contourArcsByT = new Map();
+    for (const { t, line } of contours) {
+      const pxPts = [];
+      for (let i = 0; i < line.length - 1; i += 1) {
+        const a = [origin[0] + line[i][0] * scale, origin[1] - line[i][1] * scale];
+        const b = [origin[0] + line[i + 1][0] * scale, origin[1] - line[i + 1][1] * scale];
+        if (!pxPts.length) pxPts.push(a);
+        pxPts.push(b);
+        svg.appendChild(el('line', {
+          x1: a[0], y1: a[1], x2: b[0], y2: b[1],
+          stroke: cssVar('--ink-soft'), 'stroke-width': model.id === 'isomorph' ? 1.1 : 1.3,
+          'stroke-opacity': isoOpacity,
+        }));
+      }
+      if (pxPts.length) {
+        const group = contourArcsByT.get(t) || [];
+        group.push(pxPts);
+        contourArcsByT.set(t, group);
+      }
+    }
+    if (model.id === 'isomorph') drawButterfly(scale, origin, ink);
+    else if (alloyW()) dot(alloyW(), scale, origin, ink, 'O');
+    for (const line of model.lines) {
+      const a = xyOf(line.from, scale, origin);
+      const b = xyOf(line.to, scale, origin);
+      svg.appendChild(el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: dir, 'stroke-width': 1.6 }));
+      svg.appendChild(el('path', { d: svgArrowHead(a, b, 1.6), fill: dir }));
+    }
+    const placedBoxes = [];
+    const overlaps = (box) => placedBoxes.some((b) => !(box.x1 < b.x0 || box.x0 > b.x1 || box.y1 < b.y0 || box.y0 > b.y1));
+    const pushBox = (cx, cy, wText, anchor) => {
+      const x0 = anchor === 'start' ? cx : anchor === 'end' ? cx - wText : cx - wText / 2;
+      return { x0: x0 - 3, x1: x0 + wText + 3, y0: cy - 9, y1: cy + 9 };
+    };
+    try {
+      const { p1, p2 } = ends();
+      const a = xyOf(p1, scale, origin);
+      const b = xyOf(p2, scale, origin);
+      const cutOpacity = model.id === 'isomorph' ? 0.35 : 1;
+      svg.appendChild(el('line', {
+        x1: a[0], y1: a[1], x2: b[0], y2: b[1],
+        stroke: dir, 'stroke-width': 1.4, 'stroke-dasharray': '5 4', 'stroke-opacity': cutOpacity,
+      }));
+      svg.appendChild(el('text', { x: a[0], y: a[1] - 8, 'font-size': 12, fill: dir, opacity: cutOpacity }, 'P1'));
+      svg.appendChild(el('text', { x: b[0], y: b[1] - 8, 'font-size': 12, fill: dir, opacity: cutOpacity }, 'P2'));
+      placedBoxes.push(pushBox(a[0], a[1] - 8, 18, 'start'), pushBox(b[0], b[1] - 8, 18, 'start'));
+    } catch {
+      // 端点不合法时投影上不画切线，侧栏给出原因。
+    }
+    for (const [label, w] of [['A', corners[0]], ['B', corners[1]], ['C', corners[2]]]) {
+      const [cx, cy] = xyOf(w, scale, origin);
+      const above = label === 'C' ? 28 : -18;
+      placedBoxes.push(pushBox(cx, cy + above, 22, 'middle'));
+    }
+    const ow = alloyW();
+    if (ow) {
+      const [ox, oy] = xyOf(ow, scale, origin);
+      placedBoxes.push(pushBox(ox + 7, oy - 6, 16, 'start'));
+    }
+
+    const stageHalo = cssVar('--stage-cool');
+    const marks = featureMarks(model);
+    if (marks?.points?.length) {
+      const featColor = markInk();
+      for (const point of marks.points) {
+        const [px, py] = xyOf(point.w, scale, origin);
+        svg.appendChild(el('circle', { cx: px, cy: py, r: 3.2, fill: featColor }));
+        const wEst = point.text.length * 9 + 6;
+        const candidates = point.w[2] < 1e-4
+          ? [[0, -10, 'middle'], [0, 13, 'middle']]
+          : point.w[1] < 1e-4
+            ? [[-9, 4, 'end'], [10, 4, 'start']]
+            : point.w[0] < 1e-4
+              ? [[9, 4, 'start'], [-10, 4, 'end']]
+              : [[8, -6, 'start'], [-8, -6, 'end'], [8, 12, 'start'], [-8, 12, 'end'], [0, -11, 'middle']];
+        let chosen = candidates[0];
+        for (const cand of candidates) {
+          const box = pushBox(px + cand[0], py + cand[1], wEst, cand[2]);
+          if (box.x0 >= 6 && box.x1 <= 634 && box.y0 >= 40 && box.y1 <= 634 && !overlaps(box)) {
+            chosen = cand;
+            break;
+          }
+        }
+        const tx = px + chosen[0];
+        const ty = py + chosen[1];
+        placedBoxes.push(pushBox(tx, ty, wEst, chosen[2]));
+        svg.appendChild(el('text', {
+          x: tx, y: ty, 'text-anchor': chosen[2], 'dominant-baseline': 'middle',
+          'font-size': 12, 'font-weight': 700, fill: featColor,
+          stroke: stageHalo, 'stroke-width': 2.5, 'paint-order': 'stroke',
+        }, point.text));
+      }
+    }
+
+    if (model.id === 'limited') {
+      const solidusInfo = limitedSolidusRidges(model);
+      const solidusCol = cssVar('--plane');
+      for (const seg of solidusInfo.ridges) {
+        const a = xyOf(seg.from, scale, origin);
+        const b = xyOf(seg.to, scale, origin);
+        svg.appendChild(el('line', {
+          x1: a[0], y1: a[1], x2: b[0], y2: b[1],
+          stroke: solidusCol, 'stroke-opacity': 0.65, 'stroke-width': 1.2, 'stroke-dasharray': '4 3',
+        }));
+      }
+      for (const pt of solidusInfo.corners) {
+        const [px, py] = xyOf(pt.w, scale, origin);
+        svg.appendChild(el('circle', { cx: px, cy: py, r: 2.8, fill: solidusCol, stroke: stageHalo, 'stroke-width': 1 }));
+        const wEst = 14;
+        const candidates = [[8, -7, 'start'], [-8, -7, 'end'], [8, 11, 'start'], [-8, 11, 'end'], [0, -11, 'middle'], [0, 12, 'middle']];
+        let chosen = candidates[0];
+        for (const cand of candidates) {
+          const box = pushBox(px + cand[0], py + cand[1], wEst, cand[2]);
+          if (box.x0 >= 6 && box.x1 <= 634 && box.y0 >= 40 && box.y1 <= 634 && !overlaps(box)) {
+            chosen = cand;
+            break;
+          }
+        }
+        const tx = px + chosen[0];
+        const ty = py + chosen[1];
+        placedBoxes.push(pushBox(tx, ty, wEst, chosen[2]));
+        svg.appendChild(el('text', {
+          x: tx, y: ty, 'text-anchor': chosen[2], 'dominant-baseline': 'middle',
+          'font-size': 12, 'font-weight': 700, fill: solidusCol,
+          stroke: stageHalo, 'stroke-width': 2.5, 'paint-order': 'stroke',
+        }, pt.text));
+      }
+    }
+
+    // 等温线数值标签在避开特征点、固相顶点与切线标注后放置
+    for (const [t, arcs] of contourArcsByT.entries()) {
+      const text = t.toFixed(2);
+      const wEst = 28;
+      let spot = null;
+      const orderFn = (pts) => (model.id === 'isomorph'
+        ? [pts[0], pts[pts.length - 1], pts[Math.floor(pts.length / 2)]]
+        : [pts[Math.floor(pts.length / 2)], pts[Math.floor(pts.length * 0.25)], pts[Math.floor(pts.length * 0.75)], pts[0]]);
+      for (const pts of arcs) {
+        for (const pt of orderFn(pts)) {
+          for (const [dx, dy, anchor] of [[0, -7, 'middle'], [5, 0, 'start'], [-5, 0, 'end'], [0, 9, 'middle']]) {
+            const cx = pt[0] + dx;
+            const cy = pt[1] + dy;
+            const box = pushBox(cx, cy, wEst, anchor);
+            if (box.x0 >= 8 && box.x1 <= 632 && box.y0 >= 40 && box.y1 <= 630 && !overlaps(box)) {
+              spot = { cx, cy, anchor, box };
+              break;
+            }
+          }
+          if (spot) break;
+        }
+        if (spot) break;
+      }
+      if (spot) {
+        placedBoxes.push(spot.box);
+        svg.appendChild(el('text', {
+          x: spot.cx, y: spot.cy, 'text-anchor': spot.anchor, 'dominant-baseline': 'middle',
+          'font-size': 11.5, fill: muted, opacity: isoOpacity,
+          stroke: stageHalo, 'stroke-width': 2.5, 'paint-order': 'stroke',
+        }, text));
+      }
+    }
+
+    const valleys = model.lines.map((l) => [xyOf(l.from, scale, origin), xyOf(l.to, scale, origin)]);
+    const distToSeg = (px, py, [ax, ay], [bx, by]) => {
+      const vx = bx - ax;
+      const vy = by - ay;
+      const den = vx * vx + vy * vy || 1;
+      const t = Math.min(1, Math.max(0, ((px - ax) * vx + (py - ay) * vy) / den));
+      return Math.hypot(px - (ax + vx * t), py - (ay + vy * t));
+    };
+    const triEdges = [
+      [xyOf(corners[0], scale, origin), xyOf(corners[1], scale, origin)],
+      [xyOf(corners[1], scale, origin), xyOf(corners[2], scale, origin)],
+      [xyOf(corners[2], scale, origin), xyOf(corners[0], scale, origin)],
+    ];
+    for (const [solid, pts] of primaryCandidates(model).entries()) {
+      const label = `初晶 ${solid}`;
+      let best = null;
+      for (const w of pts) {
+        const [px, py] = xyOf(w, scale, origin);
+        const box = pushBox(px, py, 44, 'middle');
+        if (overlaps(box)) continue;
+        const dEdge = Math.min(...triEdges.map((seg) => distToSeg(px, py, seg[0], seg[1])));
+        const dVal = valleys.length ? Math.min(...valleys.map((seg) => distToSeg(px, py, seg[0], seg[1]))) : 999;
+        const score = Math.min(dEdge, dVal);
+        if (!best || score > best.score) best = { px, py, box, score };
+      }
+      if (best) {
+        placedBoxes.push(best.box);
+        svg.appendChild(el('text', {
+          x: best.px, y: best.py, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
+          'font-size': 13, 'font-weight': 600, fill: ink,
+          stroke: stageHalo, 'stroke-width': 3, 'paint-order': 'stroke',
+        }, label));
+      }
+    }
   }
 
   function drawVertical(model, ink, muted) {

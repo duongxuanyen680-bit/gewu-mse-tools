@@ -550,9 +550,8 @@ export async function mount(stage, side) {
     return [shaft, tip];
   }
 
-  function draw() {
-    noteFontBox();
-    const theme = themeNow();
+  // 校验成分输入：合法时返回 analyze 的结果，同时更新报错行。
+  function readAlloy() {
     let alloy = null;
     try {
       alloy = analyze(state.w);
@@ -563,23 +562,13 @@ export async function mount(stage, side) {
       err.textContent = e.message;
       num.setAttribute('aria-invalid', 'true');
     }
-    const ink = color('--ink');
-    const muted = color('--ink-soft');
-    const copper = color('--direction');
-    const stageColor = color('--plot');
-    const critical = color('--plane');
-    const boundary = ink;
-    syncNarrow();
-    // 窄屏不画左下角的组织示意，提示里那句也去掉。
-    hintEl.textContent = hintText(!narrowActive);
+    return alloy;
+  }
+
+  // 相区底色、组织色带、相界、恒温线、6.69% 边和选中/悬停相区的粗描边。
+  function drawPhaseMap(theme, colors) {
+    const { ink, stageColor, critical, boundary } = colors;
     const lay = layoutNow();
-    svg.replaceChildren();
-    svg.append(el('rect', {
-      x: 0, y: 0,
-      width: narrowActive ? 960 : DIAGRAM_VIEW.width,
-      height: narrowActive ? narrowActive.viewH : DIAGRAM_VIEW.height,
-      fill: stageColor,
-    }));
     for (const region of REGIONS) {
       svg.append(el('path', {
         d: polyPath(region.poly, true),
@@ -644,6 +633,12 @@ export async function mount(stage, side) {
         'stroke-linejoin': 'round',
       }));
     }
+  }
+
+  // 温度、成分刻度和两条坐标轴标题。
+  function drawAxes(colors) {
+    const { ink, muted } = colors;
+    const lay = layoutNow();
     const ticksT = [1600, 1495, 1394, 1227, 1148, 912, 727, 550];
     for (const t of ticksT) {
       const y = lay.toXY(0, t).y;
@@ -682,6 +677,12 @@ export async function mount(stage, side) {
     if (!axisYItem) axisY.setAttribute('transform', 'rotate(-90 16 300)');
     axisY.textContent = '温度 / °C';
     svg.append(axisY);
+  }
+
+  // 按组织的分隔竖线、相区名和特征点。
+  function drawLabels(colors) {
+    const { ink, copper } = colors;
+    const lay = layoutNow();
     for (const guide of structureGuides(state.mode)) {
       const a = lay.toXY(guide.c, guide.t0);
       const b = lay.toXY(guide.c, guide.t1);
@@ -735,23 +736,11 @@ export async function mount(stage, side) {
       label.textContent = key;
       svg.append(label);
     }
-    const tie = state.pickT == null ? null : tieLine(state.w, state.pickT);
-    const chrome = alloy ? compositionChrome(alloy.w) : null;
-    drawZoom();
-    drawInset(stageColor);
-    if (alloy) drawCursor(alloy, chrome, copper, stageColor, tie);
-    if (!alloy) return;
-    const microNow = microStage(alloy.w, state.t);
-    svg.setAttribute('aria-label', `铁碳相图，当前含碳量 ${showW(alloy.w)}%，温度 ${Math.round(state.t)}°C`);
-    const knob = lay.toXY(alloy.w, state.t);
-    svg.append(el('circle', { cx: knob.x, cy: knob.y, r: 6, fill: copper, stroke: stageColor, 'stroke-width': 2 }));
-    // 窄屏下方整条都给了包晶插图，组织只写进侧栏。
-    if (!narrowActive) {
-      const colors = {
-        ink, soft: muted, plot: stageColor, liquid: fecFill('L', theme), delta: color('--octa'), gamma: color('--blue'), alpha: color('--plane'), cem: copper,
-      };
-      svg.append(microPanel(el, { stage: microNow, t: state.t, kind: alloy.kind, micro: alloy.micro, colors, box: MICRO_BOX }));
-    }
+  }
+
+  // 侧栏读数：状态、杠杆、室温相与组织、计算过程、相区说明和图例。
+  function paintSide(alloy, microNow, tie, theme, colors) {
+    const { copper, critical } = colors;
     tempInput.value = String(Math.round(state.t));
     tempOut.textContent = String(Math.round(state.t));
     const copy = boundaryCopy(alloy.w);
@@ -800,6 +789,51 @@ export async function mount(stage, side) {
     side.querySelector('#legend').innerHTML = REGIONS.map((item) => (
       `<span><i class="swatch" style="background:${fecFill(item.name, theme)}"></i>${item.name.replaceAll('Fe3C', 'Fe₃C')}</span>`
     )).join('');
+  }
+
+  function draw() {
+    noteFontBox();
+    const theme = themeNow();
+    const alloy = readAlloy();
+    const ink = color('--ink');
+    const muted = color('--ink-soft');
+    const copper = color('--direction');
+    const stageColor = color('--plot');
+    const critical = color('--plane');
+    const boundary = ink;
+    const colors = { ink, muted, copper, stageColor, critical, boundary };
+    syncNarrow();
+    // 窄屏不画左下角的组织示意，提示里那句也去掉。
+    hintEl.textContent = hintText(!narrowActive);
+    const lay = layoutNow();
+    svg.replaceChildren();
+    svg.append(el('rect', {
+      x: 0, y: 0,
+      width: narrowActive ? 960 : DIAGRAM_VIEW.width,
+      height: narrowActive ? narrowActive.viewH : DIAGRAM_VIEW.height,
+      fill: stageColor,
+    }));
+    drawPhaseMap(theme, colors);
+    drawAxes(colors);
+    drawLabels(colors);
+    const tie = state.pickT == null ? null : tieLine(state.w, state.pickT);
+    const chrome = alloy ? compositionChrome(alloy.w) : null;
+    drawZoom();
+    drawInset(stageColor);
+    if (alloy) drawCursor(alloy, chrome, copper, stageColor, tie);
+    if (!alloy) return;
+    const microNow = microStage(alloy.w, state.t);
+    svg.setAttribute('aria-label', `铁碳相图，当前含碳量 ${showW(alloy.w)}%，温度 ${Math.round(state.t)}°C`);
+    const knob = lay.toXY(alloy.w, state.t);
+    svg.append(el('circle', { cx: knob.x, cy: knob.y, r: 6, fill: copper, stroke: stageColor, 'stroke-width': 2 }));
+    // 窄屏下方整条都给了包晶插图，组织只写进侧栏。
+    if (!narrowActive) {
+      const colors = {
+        ink, soft: muted, plot: stageColor, liquid: fecFill('L', theme), delta: color('--octa'), gamma: color('--blue'), alpha: color('--plane'), cem: copper,
+      };
+      svg.append(microPanel(el, { stage: microNow, t: state.t, kind: alloy.kind, micro: alloy.micro, colors, box: MICRO_BOX }));
+    }
+    paintSide(alloy, microNow, tie, theme, colors);
   }
 
   function clientCT(ev) {

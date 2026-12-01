@@ -41,3 +41,4 @@
 本机截图对照的做法：改 `src` 前用干净的 `src` 跑 `node qa/verify/verify.mjs --update`，对 `qa/verify-baseline/*` 设 `git update-index --skip-worktree`，结束时取消并 `git checkout -- qa/verify-baseline`。不要提交本机基准图。
 
 待确认事项见 `BACKLOG.md` 的 P1–P8。
+| 16 | 铁碳 `draw()`（约 250 行）拆成 `readAlloy`、`drawPhaseMap`、`drawAxes`、`drawLabels`、`paintSide`；71 步逐元素对照一致，截图 41/41 | 完成 |

@@ -38,3 +38,5 @@
 | 22 | 铁碳窄屏与桌面的插图、成分线两对平行实现合并（`drawInsetFrame`、`cursorGeometry`，core `insetCursor` 接受插图框，删去模块自己的 `insetDot`）；83 步对照一致 | 完成 |
 | 23 | 重构对照工具进仓库：`qa/refactor-ab.mjs`（`npm run ab`），覆盖全部模块 | 完成 |
 | 24 | 三元缓存统一登记 `memo()`；`core/ternary.js` 4300 行按依赖分成八层文件，`ternary.js` 只留公开接口 | 完成 |
+| 25 | `paintOf` 不再读模块级隐藏全局，改为显式传模型；三元模块拆成 `ternary.js`（侧栏与接线）+ `ternary-common.js` + `ternary-flat.js`（平面画面）+ `ternary-space.js`（立体画面）；模块分文件的 lint 约定推广到同名前缀 | 完成 |
+| 26 | 启动页粒子 `render` 拆成四步；`refactor-ab` 加启动页脚本；函数上限降到 170 | 完成 |

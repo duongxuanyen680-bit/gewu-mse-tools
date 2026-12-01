@@ -157,7 +157,7 @@ describe('架构约束', () => {
 
   it('ADR-015 函数自身不超过上限（嵌套函数各算各的）', () => {
     // 上限随拆分逐步收紧，只降不升。
-    const LIMIT = 181;
+    const LIMIT = 170;
     const tooLong = [];
     for (const file of sources()) {
       const fns = [];

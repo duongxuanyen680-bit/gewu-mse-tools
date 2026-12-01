@@ -2,7 +2,7 @@
 // 加 --pixels 再比画面像素（三维模块用）。拆函数、搬代码这类不该改变行为的改动，必须逐步完全一致。
 //
 //   node qa/refactor-ab.mjs <脚本> [--base <提交，缺省 HEAD>] [--pixels]
-//   脚本：stereo、dislocation、crystal、structures、lattice、ternary-space、ternary、fe-c、ttt
+//   脚本：launch、stereo、dislocation、crystal、structures、lattice、ternary-space、ternary、fe-c、ttt
 //
 // 基准提交检出到临时 worktree，跑完删掉。页面里的 Math.random 和 Date 固定，随机出题的模块也可复现。
 // 通用脚本（generic）逐个点侧栏按钮，跳过会启动动画的按钮（播放、自转），动画进度跟时间有关，无法逐步比较。
@@ -38,6 +38,14 @@ const generic = (n) => [
   ['narrow', (p) => p.setViewportSize({ width: 390, height: 800 })],
 ];
 const SCRIPTS = {
+  // 启动页：用户要求少动效时每帧是静止的定格，逐像素可比。
+  launch: [
+    ['load', async () => {}],
+    ...Array.from({ length: 8 }, (_, k) => ['row' + k, (p) => p.evaluate((k) => document.querySelectorAll('.launch .spot')[k]?.dispatchEvent(new Event('pointerenter')), k)]),
+    ['dark', (p) => p.click('#theme')],
+    ['darkRow', (p) => p.evaluate(() => document.querySelectorAll('.launch .spot')[2]?.dispatchEvent(new Event('pointerenter')))],
+    ['narrow', (p) => p.setViewportSize({ width: 390, height: 800 })],
+  ],
   stereo: generic(60),
   dislocation: generic(60),
   crystal: generic(50),
@@ -160,13 +168,13 @@ for (const root of roots) {
   p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(`http://127.0.0.1:${port}/`);
   await p.evaluate(() => localStorage.setItem('lattice-bench-theme', 'light'));
-  await p.goto(`http://127.0.0.1:${port}/#${mod.replace(/-space$/, '')}`, { waitUntil: 'networkidle' });
+  await p.goto(`http://127.0.0.1:${port}/#${mod === 'launch' ? '' : mod.replace(/-space$/, '')}`, { waitUntil: 'networkidle' });
   await p.waitForTimeout(800);
   const snaps = [];
   for (const [name, fn] of steps) {
     await fn(p);
     await p.waitForTimeout(250);
-    const png = PIXELS ? PNG.sync.read(await p.locator('#stage').screenshot()) : null;
+    const png = PIXELS ? PNG.sync.read(await p.locator(mod === 'launch' ? '#launch' : '#stage').screenshot()) : null;
     snaps.push([name, (await p.evaluate(() => document.querySelector("#stage").outerHTML + "\n" + document.querySelector("#side").outerHTML)).replace(/ tick"/g, "\""), png]);
   }
   if (errs.length) console.log(root, 'pageerrors', errs);

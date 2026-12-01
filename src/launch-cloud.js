@@ -880,21 +880,36 @@ export function cloud(canvas, { center, colors, still }) {
     }
   }
 
+  // 画一帧：画布跟随尺寸，视角和颜色缓动，粒子走向目标形态并按深度分层投影，最后分层上色。
   function render(dt, snapColor) {
+    const size = fitCanvas();
+    if (!size) return;
+    const calm = still();
+    syncColors(calm || snapColor);
+    easeView(dt, calm);
+    const { x: cx, y: cy, r } = center();
+    if (!(r > 0)) return;
+    const paths = projectParticles(dt, calm, cx, cy, r, size.dpr);
+    paintPaths(paths, size);
+  }
+
+  function fitCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     const cw = Math.round(w * dpr);
     const ch = Math.round(h * dpr);
-    if (cw <= 0 || ch <= 0) return;
+    if (cw <= 0 || ch <= 0) return null;
     if (canvas.width !== cw || canvas.height !== ch) {
       canvas.width = cw;
       canvas.height = ch;
     }
 
-    const calm = still();
-    syncColors(calm || snapColor);
+    return { dpr, cw, ch };
+  }
 
+  // 自转、指针倾斜、视角和颜色向目标缓动；少动效时直接到位。
+  function easeView(dt, calm) {
     if (calm) {
       curTiltX = 0;
       curTiltY = 0;
@@ -914,10 +929,10 @@ export function cloud(canvas, { center, colors, still }) {
         heatRgb[c] += (goalHeatRgb[c] - heatRgb[c]) * kCol;
       }
     }
+  }
 
-    const { x: cx, y: cy, r } = center();
-    if (!(r > 0)) return;
-
+  // 每个粒子向目标位置走一步（带一点旋涡），再投影到画布，按深度落进 BANDS 层、按强调程度分成墨色、混色、回火色三组路径。
+  function projectParticles(dt, calm, cx, cy, r, dpr) {
     const ay = curView[0] + (calm ? 0 : Math.sin(spin) * curView[1]) + curTiltX * 0.42;
     const ax = curView[2] + curTiltY * 0.3;
     const sy = Math.sin(ay);
@@ -1018,7 +1033,11 @@ export function cloud(canvas, { center, colors, still }) {
         inkUsed[band] = 1;
       }
     }
+    return { inkPaths, mixPaths, heatPaths, inkUsed, mixUsed, heatUsed, haloSoft, haloCore, hasHaloSoft, hasHaloCore, dark };
+  }
 
+  // 先铺回火色光晕，再由远到近逐层填色，近的更实。
+  function paintPaths({ inkPaths, mixPaths, heatPaths, inkUsed, mixUsed, heatUsed, haloSoft, haloCore, hasHaloSoft, hasHaloCore, dark }, { cw, ch }) {
     g.clearRect(0, 0, cw, ch);
 
     const inkStyle = rgbCss(inkRgb);

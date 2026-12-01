@@ -11,6 +11,7 @@
     "audit": "vitest run --mode audit src/core/ternary-audit.test.js src/core/ternary-limited.test.js",
     "qa": "node qa/shoot.mjs",
     "verify": "node qa/verify/verify.mjs",
+    "ab": "node qa/refactor-ab.mjs",
     "check": "eslint . && npm test -s -- --reporter=dot && vite build --logLevel error && node qa/verify/verify.mjs",
     "deploy": "vite build --logLevel error && npx wrangler pages deploy dist --project-name mse-tools --branch main --commit-dirty=true"
   },

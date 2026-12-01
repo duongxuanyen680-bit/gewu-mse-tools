@@ -35,3 +35,5 @@
 | 19 | 三元 `drawProjection` 拆层，四段标注避让归一为 `labelBoard()` | 完成 |
 | 20 | 函数自身行数上限进架构测试（185，只降不升）；三元、极射投影的侧栏模板移出 `mount`（DOM 与像素逐步一致） | 完成 |
 | 21 | 八个模块的侧栏模板都移出 `mount`；铁碳 `narrowSpec` 按排版阶段拆开（560 组输入输出逐字节一致）；奥氏体转变 `drawCooling` 拆层；导出 `compositeStage` 拆成图名牌、图例、色样三段（16 张导出图逐像素一致）；函数上限降到 181 | 完成 |
+| 22 | 铁碳窄屏与桌面的插图、成分线两对平行实现合并（`drawInsetFrame`、`cursorGeometry`，core `insetCursor` 接受插图框，删去模块自己的 `insetDot`）；83 步对照一致 | 完成 |
+| 23 | 重构对照工具进仓库：`qa/refactor-ab.mjs`（`npm run ab`），覆盖全部模块 | 完成 |

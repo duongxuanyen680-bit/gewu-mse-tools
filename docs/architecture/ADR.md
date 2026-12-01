@@ -134,6 +134,7 @@
 - 先补测试：`qa/shell-lib.mjs` 的 `startApp` 是浏览器测试的公共夹具（铁碳接缝测试一并迁过去），`ttt.interact.test.js` 在真浏览器里按 core 的结论检查预设、模式切换、参考冷速和复位。
 - 再拆：一次重画先建一支「笔」（`makePen`：布局、配色、写 SVG 的助手），各图层是模块级函数 `drawFrame`、`drawIsoCurves`、`drawCooling`、`drawHold`、`drawStrip`、`drawOutcomeCard`、`drawKnob`，只从笔和状态取数据，返回下一层要用的结果。`draw()` 剩二十几行，只排顺序、回填侧栏。纯函数（`path`、`isoLine`、`dominantTone` 等）移出闭包。
 - 验证：同一串 20 步操作（预设、拖动、切模式、参考线、复位、暗场、窄屏）在改动前后逐步比较 `#stage` 与 `#side` 的完整 HTML，完全一致。
+- 这套对照做成了仓库里的工具 `qa/refactor-ab.mjs`（`npm run ab -- <脚本> [--base <提交>] [--pixels]`）：基准提交检出到临时 worktree，页面的随机数和时间固定，逐步比 HTML，三维模块再比像素。每个模块都有脚本。以后做不该改变行为的重构，提交前跑它。
 
 这是 P8 的第一步。其余大模块按同样做法：先补交互测试，再在逐元素对照下拆。
 

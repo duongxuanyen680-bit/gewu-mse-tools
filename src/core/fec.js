@@ -365,9 +365,9 @@ export const INSET_INK = '#25282d';
 export const DIAGRAM_VIEW = { width: 960, height: 768 };
 const INSET_FRAME = { x: 304, y: 644, w: 620, h: 96, plotX: 306, plotY: 646, plotW: 616, plotH: 92 };
 
-export function insetCursor(w, t) {
+// 成分线在包晶插图里的位置。frame 缺省是桌面版插图；窄屏传它自己排出的插图框。
+export function insetCursor(w, t, frame = insetFrame()) {
   if (!(w <= 0.6)) return null;
-  const frame = insetFrame();
   const x = frame.plotX + (w / 0.6) * frame.plotW;
   const y = t != null && t >= 1394 && t <= 1538
     ? frame.plotY + ((1538 - t) / 144) * frame.plotH

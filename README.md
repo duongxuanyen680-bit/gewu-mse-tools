@@ -67,7 +67,7 @@ npm run qa
 
 `npm run verify` 在 `127.0.0.1:5260` 启动本仓库的开发服务器，用本机 Chrome 打开七个模块，截下默认画面和几处真实操作，再跟 `qa/verify-baseline/` 里的基准图比像素。命令结束时关掉它自己启动的服务器和浏览器。端口已被占用时直接退出，不会结束别人的进程。
 
-默认只比较，不写基准。重拍基准用 `npm run verify -- --update`。只跑一个模块用 `npm run verify -- --only crystal`。模块名是 `crystal`、`stereo`、`fe-c`、`structures`、`lattice`、`dislocation`、`ternary`、`shell`。
+默认只比较，不写基准。重拍基准用 `npm run verify -- --update`。只跑一个模块用 `npm run verify -- --only crystal`。模块名是 `crystal`、`stereo`、`fe-c`、`structures`、`lattice`、`dislocation`、`ternary`、`ttt`、`shell`。
 
 某一项超过该模块的阈值就失败，退出码不是 0。报告写在 `qa/verify-out/report.md` 和 `qa/verify-out/report.json`。失败项旁边有实际图、基准图和差异图。`qa/verify-out/` 不提交。
 

@@ -22,6 +22,8 @@ npm run audit                  # 三元相图全量审计，几分钟
 npx playwright install chromium   # 第一次跑截图对照前装浏览器
 npm run verify                 # 截图对照
 ```
+本分支合并后要在本机重拍一次全部基准（`npm run verify -- --update`）：奥氏体转变新加了 4 张截图（`ttt-*`），回火色条由八段改成九段，所有截图左侧的色条都变了。重拍前 `npm run verify` 会报这些项失败，是预期的。
+
 注意：截图对照要用的基准图片不在精简包里，跑 verify 前要向用户要完整版源码包。没有基准图片时，至少要保证 `npm test` 和 `npm run build` 都能通过。
 
 ## 4. 构建

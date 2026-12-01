@@ -162,3 +162,14 @@
 验证：全部单元测试、三元全量审计（22 项）通过；三元平面 63 步、立体 55 步（含像素）改动前后完全一致，相区 id 等生成顺序相关的值也没变。
 
 约束：架构测试检查三元各层只引下层、`ternary.js` 只有转出语句；引用无环检查照旧覆盖。
+
+## ADR-017 三元模块按画面分文件，取色不靠隐藏全局
+
+背景：`modules/ternary.js` 约 3000 行，几乎全在一个 `mount` 闭包里：侧栏、平面画面、立体画面共用闭包变量。填色函数 `paintOf` 读一个模块级 `paintModel`，由 `render()` 顺手改写，取色结果取决于上一次渲染。
+
+决定：
+- `paintOf(name, modelId)`：调用方传自己手里的模型 id，删掉隐藏全局。
+- 文件按画面分：`ternary-common.js`（取色、坐标、标注避让、三维视图、截面缓存、给测试的格式化函数）← `ternary-flat.js`（平面画面工厂 `flatPainter`）、`ternary-space.js`（立体画面工厂 `spacePainter`）← `ternary.js`（侧栏与接线）。工厂只收它用到的东西：状态、画布、图例和一个小的共享对象；立体画面独占 `root`，对外只回答 `isDrawn()` 和 `pickRegion(raycaster)`。
+- lint 约定推广：一个模块可拆成同名前缀的几个文件（`fec.js` + `fec-micro.js`，`ternary.js` + `ternary-*.js`），只有同一家的文件能互相引用。
+
+验证：每一步之后跑 `npm run ab -- ternary` 与 `npm run ab -- ternary-space --pixels`，63 步与 55 步完全一致。

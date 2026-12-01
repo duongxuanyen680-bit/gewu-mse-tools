@@ -35,7 +35,7 @@ index.html ──► src/main.js（壳层）
 | structures | 典型结构 | 三维 | `modules/structures.js` | `core/structures.js` |
 | lattice | 点阵与间隙 | 三维 | `modules/lattice.js` | `core/lattice.js` |
 | dislocation | 位错交割 | 三维 | `modules/dislocation.js` | `core/dislocation.js` |
-| ternary | 三元相图 | 三维 + SVG | `modules/ternary.js` | `core/ternary.js`（公开接口），实现分层在 `core/ternary-{geometry,models,regions,volumes,vertical,amounts,labels,style}.js`；`core/ternary-iso.js` |
+| ternary | 三元相图 | 三维 + SVG | `modules/ternary.js`（侧栏与接线）、`ternary-common.js`、`ternary-flat.js`、`ternary-space.js` | `core/ternary.js`（公开接口），实现分层在 `core/ternary-{geometry,models,regions,volumes,vertical,amounts,labels,style}.js`；`core/ternary-iso.js` |
 | ttt | 奥氏体转变 | SVG | `modules/ttt.js` | `core/ttt.js` |
 | changelog | 更新日志 | HTML | `modules/changelog.js` | — |
 

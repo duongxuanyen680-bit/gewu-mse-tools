@@ -40,3 +40,9 @@
 | 24 | 三元缓存统一登记 `memo()`；`core/ternary.js` 4300 行按依赖分成八层文件，`ternary.js` 只留公开接口 | 完成 |
 | 25 | `paintOf` 不再读模块级隐藏全局，改为显式传模型；三元模块拆成 `ternary.js`（侧栏与接线）+ `ternary-common.js` + `ternary-flat.js`（平面画面）+ `ternary-space.js`（立体画面）；模块分文件的 lint 约定推广到同名前缀 | 完成 |
 | 26 | 启动页粒子 `render` 拆成四步；`refactor-ab` 加启动页脚本；函数上限降到 170 | 完成 |
+
+## 收尾状态
+
+- 最后一次全量检查：lint 通过；`npm test` 38 个文件 388 项全过；构建通过；`npm run audit` 22 项全过。
+- `npm run ab` 全部 10 个脚本（启动页、八个模块、三元立体）从 `9c5f1f2` 到当前逐步一致，三维与启动页含逐像素。
+- 剩下的都要维护者或设计决定，见 `BACKLOG.md` 的 P1–P5、P7（P6 的 core 部分与模块部分都已完成）。

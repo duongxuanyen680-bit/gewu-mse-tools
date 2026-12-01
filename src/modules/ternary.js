@@ -1103,54 +1103,7 @@ export async function mount(stage, side) {
         labelAt(section.label || plane.name, spot[0], spot[1], z, TAG_INK, 0.18);
       }
     }
-    if (state.cut) {
-      const rows = horizontal(model, state.T).filter((row) => !state.solo || !state.selected || row.id === state.selected || row.name === state.selected);
-      rows.forEach((row, index) => {
-        if (row.polygon.length < 3) return;
-        const ring = row.polygon.map((w) => {
-          const [x, y] = toXY(w);
-          return [x, y, state.T + (state.exploded ? (index - rows.length / 2) * 0.01 : 0)];
-        });
-        const on = state.selected && (row.id === state.selected || row.name === state.selected);
-        const fade = on && state.solo ? TERNARY_PAINT.volumeOnly : TERNARY_PAINT.sectionFill;
-        addPrism([ring], paintOf(row.name), fade, row.id);
-      });
-      for (const row of rows) {
-        if (row.polygon.length === 2) {
-          const pts = row.polygon.map((w) => {
-            const [x, y] = toXY(w);
-            return [x, y, state.T + 0.012];
-          });
-          const mark = lineGeom(pts, paintOf(row.name));
-          mark.renderOrder = 6;
-          root.add(mark);
-        } else if (row.polygon.length === 1) {
-          const [x, y] = toXY(row.polygon[0]);
-          const dot = new THREE.Mesh(
-            new THREE.SphereGeometry(0.012, 10, 8),
-            new THREE.MeshBasicMaterial({ color: paintOf(row.name) }),
-          );
-          dot.material.depthTest = false;
-          dot.position.set(x, y, state.T + 0.012);
-          dot.renderOrder = 8;
-          root.add(dot);
-        }
-      }
-      const seen = new Map();
-      for (const row of rows) {
-        const area = compArea(row.polygon);
-        if (!seen.has(row.name) || area > seen.get(row.name).area) {
-          seen.set(row.name, { area, c: ringCentroid(row.polygon.map((w) => {
-            const [x, y] = toXY(w);
-            return [x, y, state.T];
-          })) });
-        }
-      }
-      for (const [name, spot] of seen) {
-        if (spot.area < 0.02 && !name.includes('→')) continue;
-        labelAt(name, spot.c[0], spot.c[1], state.T + 0.04, featureInk(), 0.17);
-      }
-    }
+    if (state.cut) drawSpaceCut(model);
     const te = model.te ?? 0.5;
     for (const valley of model.lines) addArrow(valley.from, valley.to, valley.zFrom ?? te, valley.zTo ?? te, dir);
     if (state.vcut) drawVerticalPlane(model, dir);
@@ -1158,66 +1111,7 @@ export async function mount(stage, side) {
     labelAt('A', -0.08, ay + 0.06, 0.02, cornerInk('A'), 0.24);
     labelAt('B', 1.08, ay + 0.06, 0.02, cornerInk('B'), 0.24);
     labelAt('C', 0.5, -0.12, 0.02, cornerInk('C'), 0.24);
-    const marks = featureMarks(model);
-    if (marks) {
-      const lx = -0.18;
-      const axisInk = featureInk();
-      const markColor = markInk();
-      const planeColor = cssVar('--plane');
-      const addDragHandle = (dragKey, x, y, z, color, radius) => {
-        const dot = new THREE.Mesh(
-          new THREE.SphereGeometry(radius, 12, 10),
-          new THREE.MeshBasicMaterial({ color, depthTest: false }),
-        );
-        dot.position.set(x, y, z);
-        dot.renderOrder = 9;
-        root.add(dot);
-        const hit = new THREE.Mesh(
-          new THREE.SphereGeometry(0.055, 10, 8),
-          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, depthTest: false }),
-        );
-        hit.position.set(x, y, z);
-        hit.userData = { dragKey, dragPos: [x, y, z], dragLabel: `T${dragKey}` };
-        root.add(hit);
-        state.dragHandles.push(hit);
-      };
-      const halo = new THREE.Mesh(
-        new THREE.SphereGeometry(0.031, 14, 10),
-        new THREE.MeshBasicMaterial({ color: dir, transparent: true, opacity: 0.36, depthTest: false, depthWrite: false }),
-      );
-      halo.visible = false;
-      halo.renderOrder = 10;
-      root.add(halo);
-      state.dragHalo = halo;
-
-      labelAt('低温', lx, ay, 0.02, cssVar('--muted'), 0.18);
-      if (marks.specialLabel) labelAt(marks.specialLabel, lx, ay, marks.special, markColor, 0.18);
-      labelAt('T', lx, ay, 1.02, axisInk, 0.18);
-      for (const [name, w, t] of [['A', [1, 0, 0], marks.A], ['B', [0, 1, 0], marks.B], ['C', [0, 0, 1], marks.C]]) {
-        const [x, y] = toXY(w);
-        addDragHandle(name, x, y, t, planeColor, 0.018);
-        labelAt(`T${name}`, x, y, t + 0.055, axisInk, 0.19);
-      }
-      for (const point of marks.points) {
-        const [x, y] = toXY(point.w);
-        const dot = new THREE.Mesh(
-          new THREE.SphereGeometry(0.012, 10, 8),
-          new THREE.MeshBasicMaterial({ color: markColor, depthTest: false }),
-        );
-        dot.position.set(x, y, point.t);
-        dot.renderOrder = 8;
-        root.add(dot);
-        labelAt(point.text, x + 0.035, y + 0.02, point.t + 0.03, markColor, 0.15);
-      }
-      const focusKey = state.activeDrag?.key || state.hoveredKey;
-      if (focusKey) {
-        const match = state.dragHandles.find((h) => h.userData.dragKey === focusKey);
-        if (match) {
-          halo.position.set(...match.userData.dragPos);
-          halo.visible = true;
-        }
-      }
-    }
+    drawSpaceMarks(model, dir, ay);
     if (model.id === 'isomorph') {
       state.isoDynGroup = new THREE.Group();
       root.add(state.isoDynGroup);
@@ -1233,6 +1127,119 @@ export async function mount(stage, side) {
     view.scene.add(root);
     fillLegend(legendNamesFor(shells));
     view.paint();
+  }
+
+  // 立体图里的等温切面：按相区填色的薄片（拉开时错层）、退化成线或点的相区、面积够大的相区名。
+  function drawSpaceCut(model) {
+    const rows = horizontal(model, state.T).filter((row) => !state.solo || !state.selected || row.id === state.selected || row.name === state.selected);
+    rows.forEach((row, index) => {
+      if (row.polygon.length < 3) return;
+      const ring = row.polygon.map((w) => {
+        const [x, y] = toXY(w);
+        return [x, y, state.T + (state.exploded ? (index - rows.length / 2) * 0.01 : 0)];
+      });
+      const on = state.selected && (row.id === state.selected || row.name === state.selected);
+      const fade = on && state.solo ? TERNARY_PAINT.volumeOnly : TERNARY_PAINT.sectionFill;
+      addPrism([ring], paintOf(row.name), fade, row.id);
+    });
+    for (const row of rows) {
+      if (row.polygon.length === 2) {
+        const pts = row.polygon.map((w) => {
+          const [x, y] = toXY(w);
+          return [x, y, state.T + 0.012];
+        });
+        const mark = lineGeom(pts, paintOf(row.name));
+        mark.renderOrder = 6;
+        root.add(mark);
+      } else if (row.polygon.length === 1) {
+        const [x, y] = toXY(row.polygon[0]);
+        const dot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.012, 10, 8),
+          new THREE.MeshBasicMaterial({ color: paintOf(row.name) }),
+        );
+        dot.material.depthTest = false;
+        dot.position.set(x, y, state.T + 0.012);
+        dot.renderOrder = 8;
+        root.add(dot);
+      }
+    }
+    const seen = new Map();
+    for (const row of rows) {
+      const area = compArea(row.polygon);
+      if (!seen.has(row.name) || area > seen.get(row.name).area) {
+        seen.set(row.name, { area, c: ringCentroid(row.polygon.map((w) => {
+          const [x, y] = toXY(w);
+          return [x, y, state.T];
+        })) });
+      }
+    }
+    for (const [name, spot] of seen) {
+      if (spot.area < 0.02 && !name.includes('→')) continue;
+      labelAt(name, spot.c[0], spot.c[1], state.T + 0.04, featureInk(), 0.17);
+    }
+  }
+
+  // 立体图的温度轴标注、组元熔点拖动柄和特征点。没有特征点的模型不画。
+  function drawSpaceMarks(model, dir, ay) {
+    const marks = featureMarks(model);
+    if (!marks) return;
+    const lx = -0.18;
+    const axisInk = featureInk();
+    const markColor = markInk();
+    const planeColor = cssVar('--plane');
+    const addDragHandle = (dragKey, x, y, z, color, radius) => {
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 12, 10),
+        new THREE.MeshBasicMaterial({ color, depthTest: false }),
+      );
+      dot.position.set(x, y, z);
+      dot.renderOrder = 9;
+      root.add(dot);
+      const hit = new THREE.Mesh(
+        new THREE.SphereGeometry(0.055, 10, 8),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, depthTest: false }),
+      );
+      hit.position.set(x, y, z);
+      hit.userData = { dragKey, dragPos: [x, y, z], dragLabel: `T${dragKey}` };
+      root.add(hit);
+      state.dragHandles.push(hit);
+    };
+    const halo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.031, 14, 10),
+      new THREE.MeshBasicMaterial({ color: dir, transparent: true, opacity: 0.36, depthTest: false, depthWrite: false }),
+    );
+    halo.visible = false;
+    halo.renderOrder = 10;
+    root.add(halo);
+    state.dragHalo = halo;
+
+    labelAt('低温', lx, ay, 0.02, cssVar('--muted'), 0.18);
+    if (marks.specialLabel) labelAt(marks.specialLabel, lx, ay, marks.special, markColor, 0.18);
+    labelAt('T', lx, ay, 1.02, axisInk, 0.18);
+    for (const [name, w, t] of [['A', [1, 0, 0], marks.A], ['B', [0, 1, 0], marks.B], ['C', [0, 0, 1], marks.C]]) {
+      const [x, y] = toXY(w);
+      addDragHandle(name, x, y, t, planeColor, 0.018);
+      labelAt(`T${name}`, x, y, t + 0.055, axisInk, 0.19);
+    }
+    for (const point of marks.points) {
+      const [x, y] = toXY(point.w);
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.012, 10, 8),
+        new THREE.MeshBasicMaterial({ color: markColor, depthTest: false }),
+      );
+      dot.position.set(x, y, point.t);
+      dot.renderOrder = 8;
+      root.add(dot);
+      labelAt(point.text, x + 0.035, y + 0.02, point.t + 0.03, markColor, 0.15);
+    }
+    const focusKey = state.activeDrag?.key || state.hoveredKey;
+    if (focusKey) {
+      const match = state.dragHandles.find((h) => h.userData.dragKey === focusKey);
+      if (match) {
+        halo.position.set(...match.userData.dragPos);
+        halo.visible = true;
+      }
+    }
   }
 
   function addCylinderBar(group, from, to, color, radius = 0.0085) {

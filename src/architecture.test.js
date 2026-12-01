@@ -1,6 +1,7 @@
 // 架构约束。每条对应 docs/architecture/ADR.md 里的一条决策；要放宽先改 ADR。
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, normalize, relative } from 'node:path';
+import { parse } from 'espree';
 import { describe, expect, it } from 'vitest';
 import { MODULES, NAV } from './registry.js';
 import { markSvg } from './marks.js';
@@ -152,5 +153,33 @@ describe('架构约束', () => {
     const vars = [...new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]))];
     const read_ = (name) => css.includes(`var(${name})`) || css.includes(`var(${name},`) || used(name);
     expect(vars.filter((name) => !registered.includes(name) && !read_(name))).toEqual([]);
+  });
+
+  it('ADR-015 函数自身不超过上限（嵌套函数各算各的）', () => {
+    // 上限随拆分逐步收紧，只降不升。
+    const LIMIT = 185;
+    const tooLong = [];
+    for (const file of sources()) {
+      const fns = [];
+      const visit = (node) => {
+        if (!node || typeof node.type !== 'string') return;
+        if (/Function/.test(node.type)) fns.push(node);
+        for (const [key, value] of Object.entries(node)) {
+          if (key === 'loc') continue;
+          if (Array.isArray(value)) value.forEach(visit);
+          else if (value && typeof value === 'object') visit(value);
+        }
+      };
+      visit(parse(read(file), { ecmaVersion: 2023, sourceType: 'module', loc: true }));
+      const lines = (fn) => fn.loc.end.line - fn.loc.start.line + 1;
+      const inside = (inner, outer) => inner !== outer && inner.loc.start.line >= outer.loc.start.line && inner.loc.end.line <= outer.loc.end.line;
+      for (const fn of fns) {
+        const nested = fns.filter((other) => inside(other, fn));
+        const direct = nested.filter((other) => !nested.some((mid) => inside(other, mid)));
+        const own = lines(fn) - direct.reduce((sum, other) => sum + lines(other), 0);
+        if (own > LIMIT) tooLong.push(`${file}:${fn.loc.start.line} ${fn.id?.name || '(匿名)'} ${own} 行`);
+      }
+    }
+    expect(tooLong).toEqual([]);
   });
 });

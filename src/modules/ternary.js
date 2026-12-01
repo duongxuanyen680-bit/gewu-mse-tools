@@ -547,56 +547,8 @@ function primaryCandidates(model) {
   return verified;
 }
 
-export async function mount(stage, side) {
-  const view = createTernaryView(stage);
-  const svg = el('svg');
-  svg.setAttribute('class', 'stage-svg');
-  svg.setAttribute('viewBox', '0 0 640 640');
-  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', '三元相图二维视图');
-  stage.appendChild(svg);
-  svg.toggleAttribute('hidden', true);
-  const badge = document.createElement('div');
-  badge.className = 'plate';
-  badge.innerHTML = '<strong id="tern-plate-title"></strong><span id="tern-plate-meta"></span>';
-  const legend = document.createElement('div');
-  legend.id = 'phase-legend';
-  legend.className = 'legend stage-legend wide';
-  const tools = stageTools(tool('home', '复位视角', 'reset'));
-  const dragHud = document.createElement('div');
-  dragHud.id = 'drag-hud';
-  dragHud.className = 'drag-hud';
-  dragHud.hidden = true;
-  stage.append(badge, legend, tools, dragHud);
-  let root = null;
-  const state = {
-    id: 'insoluble',
-    mode: 'space',
-    T: 0.75,
-    cut: false,
-    vcut: false,
-    selected: null,
-    solo: false,
-    exploded: false,
-    alloy: [70, 20, 10],
-    alloyCustom: false,
-    p1: [100, 0, 0],
-    p2: [0, 100, 0],
-    preset: null,
-    presetValue: { fix: 10, apex: 50 },
-    vertPick: null,
-    error: '',
-    isoAnim: { playing: false, full: false, raf: 0, lastTs: 0 },
-    dragHandles: [],
-    activeDrag: null,
-    hoveredKey: null,
-    dragHalo: null,
-    isoDynGroup: null,
-  };
-  let vertPlot = null;
-
-  side.innerHTML = `
+// 侧栏的静态骨架。内容由 syncSide 等函数按状态填。模板里的缩进原样保留。
+const SIDEBAR_HTML = `
     <h2>三元相图</h2>
     <section>
       <label class="sec-title" for="model">模型</label>
@@ -699,6 +651,57 @@ export async function mount(stage, side) {
     <p class="hint">液相线是平滑曲线；两相结线、三相三角形的边为直线，四相平衡面为水平面。</p>
     <p class="error" id="err" role="alert"></p>
   `;
+
+export async function mount(stage, side) {
+  const view = createTernaryView(stage);
+  const svg = el('svg');
+  svg.setAttribute('class', 'stage-svg');
+  svg.setAttribute('viewBox', '0 0 640 640');
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', '三元相图二维视图');
+  stage.appendChild(svg);
+  svg.toggleAttribute('hidden', true);
+  const badge = document.createElement('div');
+  badge.className = 'plate';
+  badge.innerHTML = '<strong id="tern-plate-title"></strong><span id="tern-plate-meta"></span>';
+  const legend = document.createElement('div');
+  legend.id = 'phase-legend';
+  legend.className = 'legend stage-legend wide';
+  const tools = stageTools(tool('home', '复位视角', 'reset'));
+  const dragHud = document.createElement('div');
+  dragHud.id = 'drag-hud';
+  dragHud.className = 'drag-hud';
+  dragHud.hidden = true;
+  stage.append(badge, legend, tools, dragHud);
+  let root = null;
+  const state = {
+    id: 'insoluble',
+    mode: 'space',
+    T: 0.75,
+    cut: false,
+    vcut: false,
+    selected: null,
+    solo: false,
+    exploded: false,
+    alloy: [70, 20, 10],
+    alloyCustom: false,
+    p1: [100, 0, 0],
+    p2: [0, 100, 0],
+    preset: null,
+    presetValue: { fix: 10, apex: 50 },
+    vertPick: null,
+    error: '',
+    isoAnim: { playing: false, full: false, raf: 0, lastTs: 0 },
+    dragHandles: [],
+    activeDrag: null,
+    hoveredKey: null,
+    dragHalo: null,
+    isoDynGroup: null,
+  };
+  let vertPlot = null;
+
+  side.innerHTML = SIDEBAR_HTML;
   const modelPick = side.querySelector('#model');
   for (const item of MODELS) {
     const opt = document.createElement('option');

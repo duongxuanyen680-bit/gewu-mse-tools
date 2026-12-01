@@ -32,3 +32,5 @@
 | 16 | 铁碳 `draw()`（约 250 行）拆成 `readAlloy`、`drawPhaseMap`、`drawAxes`、`drawLabels`、`paintSide`；71 步逐元素对照一致，截图 41/41 | 完成 |
 | 17 | 三元 `drawFlat`（约 390 行）拆出 `drawIsoSection`、`drawProjection`；63 步逐元素对照一致 | 完成 |
 | 18 | 三元 `drawSpace`（约 220 行）拆出 `drawSpaceCut`、`drawSpaceMarks`；55 步逐元素加逐像素对照一致 | 完成 |
+| 19 | 三元 `drawProjection` 拆层，四段标注避让归一为 `labelBoard()` | 完成 |
+| 20 | 函数自身行数上限进架构测试（185，只降不升）；三元、极射投影的侧栏模板移出 `mount`（DOM 与像素逐步一致） | 完成 |

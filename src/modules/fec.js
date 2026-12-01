@@ -96,6 +96,18 @@ function narrowBoxesHit(a, b, gap) {
 // 窄屏字被 11px 地板抬到约 29 用户单位，768 高的视图装不下温度列和包晶插图。
 // 视图加高到舞台比例后，缩放仍由宽度决定，渲染字号不低于上一轮。
 function narrowSpec(font, viewH, mode, w, slop = 1) {
+  const f = narrowFrame(font, viewH);
+  const texts = narrowMainTexts(f, font, mode, w);
+  spreadMainTexts(texts, f.layout, font, slop);
+  texts.push(placeCursorText(texts, f, font, w, slop));
+  const insetTexts = narrowInsetTexts(f);
+  relaxInsetTexts(insetTexts, f.frame, font, slop);
+  texts.push(...insetTexts);
+  return { viewH, layout: f.layout, inset: f.inset, carbonY: f.carbonY, texts };
+}
+
+// 主图和下方包晶插图的框：字号决定边距，主图高度不够时先压主图，给插图留出最低高度。
+function narrowFrame(font, viewH) {
   const k = font / 29;
   const line = 42 * k;
   const ascent = 34 * k;
@@ -137,6 +149,11 @@ function narrowSpec(font, viewH, mode, w, slop = 1) {
     y: plot.y + ((zoom.t1 - t) / (zoom.t1 - zoom.t0)) * plot.h,
   });
   const inset = { ...frame, plotX: plot.x, plotY: plot.y, plotW: plot.w, plotH: plot.h, map, zoom };
+  return { k, ascent, layout, carbonY, titleY, frame, plot, zoom, map, inset };
+}
+
+// 主图上的字：坐标轴标题、温度和含碳量刻度、相区名、特征点。位置先取理想处，再由 spreadMainTexts 挪开。
+function narrowMainTexts({ layout, carbonY, titleY, zoom }, font, mode, w) {
   const texts = [];
   const axisX = (layout.x0 + layout.x1) / 2;
   texts.push({ role: 'axis-y', text: '温度 / °C', x: axisX, y: titleY, anchor: 'middle' });
@@ -181,6 +198,11 @@ function narrowSpec(font, viewH, mode, w, slop = 1) {
     const q = layout.toXY(src.c, src.t);
     texts.push({ role: 'point', key, text: key, x: q.x + nudge[0], y: q.y + nudge[1], anchor: 'start' });
   }
+  return texts;
+}
+
+// 相区名和特征点跟前面已放好的字相压或出界时，按方形圈逐步外扩找空位。
+function spreadMainTexts(texts, layout, font, slop) {
   for (let i = 0; i < texts.length; i += 1) {
     const a = texts[i];
     if (a.role !== 'point' && a.role !== 'phase') continue;
@@ -210,6 +232,10 @@ function narrowSpec(font, viewH, mode, w, slop = 1) {
       }
     }
   }
+}
+
+// 成分线旁的「x% C」：在成分线两侧的一排候选里挑与别的字重叠面积最小的。
+function placeCursorText(texts, { layout, ascent }, font, w, slop) {
   const cursorText = `${String(Number(w.toFixed(4)))}% C`;
   const cursorX = layout.toXY(w, 1000).x;
   const obstacles = texts.map((item) => narrowInkBox(item.text, item.x, item.y, item.anchor, font));
@@ -240,7 +266,11 @@ function narrowSpec(font, viewH, mode, w, slop = 1) {
       if (score === 0) break;
     }
   }
-  texts.push({ role: 'cursor', text: cursorText, ...cursor });
+  return { role: 'cursor', text: cursorText, ...cursor };
+}
+
+// 包晶插图里的字：刻度、标题、相区名、特征点。
+function narrowInsetTexts({ k, ascent, plot, zoom, map }) {
   const insetTexts = [];
   const pushInset = (text, x, y, anchor, kind, extra = {}) => {
     insetTexts.push({ role: 'inset', kind, text, x, y, anchor, ...extra });
@@ -267,6 +297,11 @@ function narrowSpec(font, viewH, mode, w, slop = 1) {
     const nudge = zoom.pointNudge[key];
     pushInset(key, at.x + nudge[0] * k, at.y + nudge[1] * k, 'start', 'point', { dotX: at.x, dotY: at.y });
   }
+  return insetTexts;
+}
+
+// 插图里的字收进框内、互相推开，最多 48 遍。
+function relaxInsetTexts(insetTexts, frame, font, slop) {
   const bounds = { x: frame.x + 2, y: frame.y + 2, w: frame.w - 4, h: frame.h - 4 };
   for (let pass = 0; pass < 48; pass += 1) {
     let movedOne = false;
@@ -292,8 +327,6 @@ function narrowSpec(font, viewH, mode, w, slop = 1) {
     }
     if (!movedOne) break;
   }
-  texts.push(...insetTexts);
-  return { viewH, layout, inset, carbonY, texts };
 }
 
 export function narrowInkReport(elemW, elemH, mode = 'phase', w = 0.77) {
@@ -387,18 +420,8 @@ function barBlock(title, rows, colors) {
   return `<div class="bar-group"><div class="sec-title">${title}</div>${body}</div>`;
 }
 
-export async function mount(stage, side) {
-  const svg = el('svg');
-  svg.setAttribute('class', 'stage-svg');
-  svg.setAttribute('xmlns', SVG_NS);
-  svg.setAttribute('viewBox', `0 0 ${DIAGRAM_VIEW.width} ${DIAGRAM_VIEW.height}`);
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', '铁碳相图');
-  const tools = stageTools(tool('fec-reset', '复位', 'reset'));
-  stage.append(svg, tools);
-
-  const state = { w: 0.77, t: 1000, region: 'g', pickT: null, hover: null, mode: 'phase' };
-  side.innerHTML = `
+// 侧栏的静态骨架。模板里的缩进原样保留。
+const SIDEBAR_HTML = `
     <h2>铁碳相图</h2>
     <div class="seg cols-2" id="mode">
       <button type="button" data-mode="phase" aria-pressed="true">按相</button>
@@ -436,6 +459,19 @@ export async function mount(stage, side) {
     </section>
     <p class="hint" id="fec-hint">${hintText(true)}</p>
   `;
+
+export async function mount(stage, side) {
+  const svg = el('svg');
+  svg.setAttribute('class', 'stage-svg');
+  svg.setAttribute('xmlns', SVG_NS);
+  svg.setAttribute('viewBox', `0 0 ${DIAGRAM_VIEW.width} ${DIAGRAM_VIEW.height}`);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', '铁碳相图');
+  const tools = stageTools(tool('fec-reset', '复位', 'reset'));
+  stage.append(svg, tools);
+
+  const state = { w: 0.77, t: 1000, region: 'g', pickT: null, hover: null, mode: 'phase' };
+  side.innerHTML = SIDEBAR_HTML;
   const hintEl = side.querySelector('#fec-hint');
   const num = side.querySelector('#w');
   const slider = side.querySelector('#slider');

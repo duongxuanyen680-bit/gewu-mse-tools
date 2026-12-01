@@ -35,7 +35,7 @@ index.html ──► src/main.js（壳层）
 | structures | 典型结构 | 三维 | `modules/structures.js` | `core/structures.js` |
 | lattice | 点阵与间隙 | 三维 | `modules/lattice.js` | `core/lattice.js` |
 | dislocation | 位错交割 | 三维 | `modules/dislocation.js` | `core/dislocation.js` |
-| ternary | 三元相图 | 三维 + SVG | `modules/ternary.js` | `core/ternary.js`、`core/ternary-iso.js` |
+| ternary | 三元相图 | 三维 + SVG | `modules/ternary.js` | `core/ternary.js`（公开接口），实现分层在 `core/ternary-{geometry,models,regions,volumes,vertical,amounts,labels,style}.js`；`core/ternary-iso.js` |
 | ttt | 奥氏体转变 | SVG | `modules/ttt.js` | `core/ttt.js` |
 | changelog | 更新日志 | HTML | `modules/changelog.js` | — |
 
@@ -52,7 +52,8 @@ index.html ──► src/main.js（壳层）
 | 当前模块 | 地址栏 hash，`main.js` 读 | 地址 |
 | 明暗 | `theme.js`；`index.html` 首帧前先定 | `localStorage['lattice-bench-theme']`（对外契约，不改名） |
 | 各模块设定 | 各模块 `mount` 闭包里的 `state` | 无，换模块即丢 |
-| 三元模型温度参数、截面缓存 | `core/ternary.js`、`core/ternary-iso.js` 模块级变量 | 无（见任务池 P5） |
+| 三元模型温度参数 | `core/ternary-models.js`、`core/ternary-iso.js` 模块级变量 | 无（见任务池 P5） |
+| core 计算缓存 | `core/memo.js` 统一登记，改温度时 `clearMemos()` 全部清空 | 无 |
 | 三维相机与渲染 | `scene.createView` 返回的视图 | 无 |
 
 ## 单一出处

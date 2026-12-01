@@ -37,3 +37,4 @@
 | 21 | 八个模块的侧栏模板都移出 `mount`；铁碳 `narrowSpec` 按排版阶段拆开（560 组输入输出逐字节一致）；奥氏体转变 `drawCooling` 拆层；导出 `compositeStage` 拆成图名牌、图例、色样三段（16 张导出图逐像素一致）；函数上限降到 181 | 完成 |
 | 22 | 铁碳窄屏与桌面的插图、成分线两对平行实现合并（`drawInsetFrame`、`cursorGeometry`，core `insetCursor` 接受插图框，删去模块自己的 `insetDot`）；83 步对照一致 | 完成 |
 | 23 | 重构对照工具进仓库：`qa/refactor-ab.mjs`（`npm run ab`），覆盖全部模块 | 完成 |
+| 24 | 三元缓存统一登记 `memo()`；`core/ternary.js` 4300 行按依赖分成八层文件，`ternary.js` 只留公开接口 | 完成 |

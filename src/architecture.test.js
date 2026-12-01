@@ -182,4 +182,18 @@ describe('架构约束', () => {
     }
     expect(tooLong).toEqual([]);
   });
+
+  it('ADR-016 三元 core 各层只引下层', () => {
+    const layers = ['geometry', 'models', 'regions', 'volumes', 'vertical', 'amounts', 'labels', 'style'];
+    const upward = [];
+    layers.forEach((layer, i) => {
+      const text = read(`src/core/ternary-${layer}.js`);
+      for (const [, dep] of text.matchAll(/from '\.\/ternary-(\w+)\.js'/g)) {
+        if (layers.includes(dep) && layers.indexOf(dep) >= i) upward.push(`${layer} → ${dep}`);
+      }
+    });
+    expect(upward).toEqual([]);
+    const facade = read('src/core/ternary.js');
+    expect(facade.split('\n').filter((line) => line && !line.startsWith('//') && !line.startsWith('export {'))).toEqual([]);
+  });
 });

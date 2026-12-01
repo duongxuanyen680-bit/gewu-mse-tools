@@ -148,3 +148,17 @@
 - 三元投影图的四段标注避让共用 `labelBoard()`（`boxOf`、`free`、`fits`、`reserve`、`pick`），删掉两份一模一样的候选位置循环。
 
 不合并的：铁碳窄屏排字的 `narrowBoxesHit`（带容差的 `{x, y, w, h}`）、core 三元标注的间距判定，与 `labelBoard` 的框形和判定规则不同，各自保留（任务池 X5）。
+
+## ADR-016 三元 core 按层分文件
+
+背景：`core/ternary.js` 4300 行，几何、模型规格、相区构造、立体壳、垂直截面、杠杆与冷却、标注排布、配色按历史顺序交错排列。声明之间没有互相递归（274 个顶层声明的引用图无环），但按行号切开会处处成环。所有缓存由 `clearTernaryCaches` 逐个点名清空，其中 `regionHint` 还是模块级 `let`，拆文件后别的文件无法给它赋值。
+
+决定：
+- 缓存统一从 `core/memo.js` 的 `memo()` 领，`clearMemos()` 一起清空；`regionHint` 改为缓存里的一项。
+- 按依赖分八层，每层一个文件，下层不引上层：`ternary-geometry`（成分几何）→ `ternary-models`（规格与可调温度）→ `ternary-regions`（相区多边形、`horizontal`、`regionAt`）→ `ternary-volumes`（立体壳）→ `ternary-vertical`（垂直截面）→ `ternary-amounts`（杠杆与冷却）→ `ternary-labels`（平面图标注排布）→ `ternary-style`（配色线型）。分层由脚本按引用图算出：先按主题归位，再把被下层用到的声明往下推，直到没有向上的引用。
+- 声明连同前面的注释原样搬动，顺序不变；只给兄弟文件要用的声明补 `export`。
+- `core/ternary.js` 只剩公开接口：逐个列出原来公开的名字，从各层转出。模块和测试照旧从它取，内部名字不外露。
+
+验证：全部单元测试、三元全量审计（22 项）通过；三元平面 63 步、立体 55 步（含像素）改动前后完全一致，相区 id 等生成顺序相关的值也没变。
+
+约束：架构测试检查三元各层只引下层、`ternary.js` 只有转出语句；引用无环检查照旧覆盖。

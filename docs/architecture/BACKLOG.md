@@ -20,7 +20,7 @@
 | P3 | 测试 | `npm run verify` 没有奥氏体转变的截图。加截图要在维护者本机重拍基准，按维护规矩在确认合并后统一做 | 待确认 |
 | P4 | 调试钩子 | `stage.__crystal`（暴露识图答案）、`window.__labelStrategy`、`window.__dislocationLabels` 在仓库里没有读者，可能是外部审计工具在用。确认没有外部调用方后删除 | 待确认 |
 | P5 | 三元 core | 模型温度参数与缓存是 `core/ternary.js`、`core/ternary-iso.js` 的模块级可变状态（`setModelTemps`、`setIsoMelt`）。改成显式传参是三元几何的大改，维护规矩要求先确认 | 待确认 |
-| P6 | 三元 core | `core/ternary.js` 4300 行、`modules/ternary.js` 3100 行。按标注布局、冷却、截面拆文件可以提高可读性，但属于三元几何改动，需确认 | 待确认 |
+| P6 | 三元 core | `core/ternary.js` 已按 ADR-016 分成八层文件（行为逐步一致、全量审计通过）。`modules/ternary.js` 约 3000 行仍是一个文件：它的函数都闭包在 `mount` 里共享状态，拆文件要先把状态改成显式传参，与 P5 一起定 | 部分完成 |
 | P7 | 设计系统 | `--ray`（ray-rose）、`--motion`（motion-blue）在 DESIGN.md 登记，图上没有元素用。删掉要改设计文档和调色快照，需设计决定 | 待确认 |
 | P8 | 模块结构 | 超长绘制函数已按 ADR-014、ADR-015 拆完（奥氏体转变、铁碳、三元平面与立体、导出合成），侧栏模板全部移出 `mount`，函数自身行数上限进架构测试。剩下最长的是启动页粒子的逐帧 `render`（181 行）和各 `mount` 的事件接线 | 完成 |
 | X1 | 考察后不做 | 六个三维文字精灵各画各的（上横线排法、描边、底框不同），共同部分只有几行贴图代码 | 不做 |

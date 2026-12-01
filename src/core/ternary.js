@@ -1,4 +1,5 @@
 import { parseColor } from './color.js';
+import { clearMemos, memo } from './memo.js';
 import { ISO_MELT, ISO_MELT_DEFAULT, isoPolygons, isoTie, resetIsoMelt, setIsoMelt } from './ternary-iso.js';
 // 等边成分三角形。图8.3 的等腰坐标和图8.4 的直角坐标不另做一套。
 // 屏幕方向跟原站：A 左上、B 右上、C 在下。toXY 是唯一的成分到平面映射。
@@ -820,7 +821,7 @@ function placeIsoCaption(item, scale, taken, hosts, reserved, anchors, leaderFir
   return best;
 }
 
-const isoCache = new Map();
+const isoCache = memo();
 
 function boxInTriangle(px, py, half, halfH, scale) {
   const corners = [
@@ -1454,7 +1455,7 @@ export function modelById(id) {
   return model;
 }
 
-const sectionCache = new Map();
+const sectionCache = memo();
 const SECTION_CACHE_MAX = 800;
 
 function rememberSection(key, rows) {
@@ -1617,12 +1618,9 @@ const EUTECTIC_MELT_MIN = 0.72;
 const round3 = (v) => Math.round(v * 1000) / 1000;
 const clampTemp = (v, lo, hi) => Math.min(hi, Math.max(lo, round3(v)));
 
+// 模型温度一改，所有按温度算出的缓存都作废。缓存都从 memo() 领，这里不用一一列出。
 function clearTernaryCaches() {
-  isoCache.clear();
-  sectionCache.clear();
-  verticalCache.clear();
-  labelCache.clear();
-  regionHint = null;
+  clearMemos();
 }
 
 export function getModelTemps(id) {
@@ -2440,7 +2438,8 @@ function sealInvariant(rows) {
   return kept;
 }
 
-let regionHint = null;
+// regionAt 上一次命中的相区下标，同一温度连续取点时先试它。随缓存一起清空。
+const regionHint = memo();
 
 function nameContaining(model, w, T) {
   if (T < 0 || T > 1) return null;
@@ -2465,7 +2464,7 @@ function haltIndex(model, w, T, rows, index) {
 export function regionAt(model, w, T) {
   const rows = horizontal(model, T);
   const key = `${model.id}:${Math.round(T * 1e9)}`;
-  const hinted = regionHint;
+  const hinted = regionHint.get('last');
   let index = -1;
   if (hinted && hinted.key === key && hinted.index < rows.length && contains(w, rows[hinted.index].polygon)) {
     index = hinted.index;
@@ -2478,11 +2477,11 @@ export function regionAt(model, w, T) {
     index = rows.findIndex((row) => contains(w, row.polygon));
   }
   if (index < 0) {
-    regionHint = { key, index: 0 };
+    regionHint.set('last', { key, index: 0 });
     return null;
   }
   index = haltIndex(model, w, T, rows, index);
-  regionHint = { key, index };
+  regionHint.set('last', { key, index });
   return rows[index];
 }
 
@@ -2493,7 +2492,7 @@ export function sectionCell(model, p1, p2, s, T) {
 }
 
 // 相界是切线段和 horizontal 多边形的交点，不是网格上 regionAt 变名的地方。
-const verticalCache = new Map();
+const verticalCache = memo();
 const SECTION_STEP = 200;
 const THIN_S = 1.5 / 460;
 
@@ -3380,7 +3379,7 @@ const LEADER_MAX = 0.15 * SECTION_W;
 const LABEL_FAR = 0.35 * SECTION_W;
 // 宽区离相界的下限。字框半高 7.5，包共晶 A=20% 的 α+β 最宽空位大约 14.7，所以取 14。
 const LABEL_COMFORT = 14;
-const labelCache = new Map();
+const labelCache = memo();
 
 function boxInPlot(box) {
   return box.x0 >= PLOT_PAD && box.y0 >= PLOT_PAD && box.x1 <= SECTION_W - PLOT_PAD && box.y1 <= SECTION_H - PLOT_PAD;

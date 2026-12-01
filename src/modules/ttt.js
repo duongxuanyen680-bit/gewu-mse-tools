@@ -336,239 +336,250 @@ function drawIsoCurves(pen, cct) {
 
 }
 
-// 连续冷却：Ps–Pf–K 包络、临界冷速、参考冷却曲线和当前冷却曲线。
+// 连续冷却：Ps–Pf–K 包络、临界冷速、参考冷却曲线和当前冷却曲线。返回侧栏和下方小图要用的结果。
 function drawCooling(pen, state) {
-  const { add, haloLabel, pal, fs, plotBg, ink, soft, muted, hot, haloAttrs } = pen;
-  const { x0, x1, X, Y, small, ultraShort } = pen.lay;
-  const { defs } = pen;
-  let guides = [];
-  let curve = [];
-  let knob = null;
-  let stripTone = hot;
-  let pendingOutcome = null;
-  let cctZeroNote = false;
-    const lines = cctCurves();
-    const toXY = ([t, T]) => [X(t), Y(T)];
-    const ps = lines.start.map(toXY);
-    const pf = lines.finish.map(toXY);
-    const zonePath = `${path([...pf, ...ps.slice().reverse()])}Z`;
-
-    const zoneClip = add('clipPath', { id: 'cct-zone-clip' }, null, defs);
-    add('path', { d: zonePath }, null, zoneClip);
-
-    // Ps–Pf–K 包络内按转变温度分出珠光体(P)、索氏体(S)、屈氏体(T) 三层组织亚区
-    const zoneGroup = add('g', { 'clip-path': 'url(#cct-zone-clip)', 'pointer-events': 'none' });
-    const subBands = [
-      ['P', 650, A1],
-      ['S', 600, 650],
-      ['T', T_STOP, 600],
-    ];
-    for (const [id, lo, hi] of subBands) {
-      add('rect', {
-        x: x0, y: Y(hi), width: x1 - x0, height: Y(lo) - Y(hi),
-        fill: pal[id], 'fill-opacity': themeNow() === 'dark' ? 0.24 : 0.19,
-      }, null, zoneGroup);
-    }
-    for (const divT of [650, 600]) {
-      add('line', {
-        x1: x0, y1: Y(divT), x2: x1, y2: Y(divT),
-        stroke: plotBg, 'stroke-opacity': 0.75, 'stroke-width': 1, 'stroke-dasharray': '3 3',
-      }, null, zoneGroup);
-    }
-
-    add('path', { d: zonePath, fill: 'none' });
-    add('path', { d: path(ps), fill: 'none', stroke: ink, 'stroke-width': 2, 'stroke-linejoin': 'round', 'pointer-events': 'none' });
-    add('path', { d: path(pf), fill: 'none', stroke: ink, 'stroke-width': 2, 'stroke-linejoin': 'round', 'pointer-events': 'none' });
-    add('line', {
-      x1: ps.at(-1)[0], y1: Y(T_STOP), x2: pf.at(-1)[0], y2: Y(T_STOP),
-      stroke: ink, 'stroke-width': 2, 'pointer-events': 'none',
-    });
-
-    const curveXAt = (arr, targetT) => {
-      let best = arr[0];
-      for (const pt of arr) {
-        if (Math.abs(pt[1] - targetT) < Math.abs(best[1] - targetT)) best = pt;
-      }
-      return X(best[0]);
-    };
-
-    // P 与 S 标在缓斜 Pf 下方空白处，T 标在宽阔包络腹内，均不压黑实线
-    haloLabel(Math.min(x1 - 8, curveXAt(lines.finish, 680)), Y(680) + 15, small ? 'P' : '珠光体 P', {
-      'text-anchor': 'middle', fill: pal.P, 'font-weight': 650, 'font-size': fs - 0.5,
-    });
-    haloLabel(Math.min(x1 - 8, curveXAt(lines.finish, 624) + 10), Y(624) + 15, small ? 'S' : '索氏体 S', {
-      'text-anchor': 'start', fill: pal.S, 'font-weight': 650, 'font-size': fs - 0.5,
-    });
-    haloLabel((curveXAt(lines.start, 525) + curveXAt(lines.finish, 525)) / 2, Y(525) + 4, small ? 'T' : '屈氏体 T', {
-      'text-anchor': 'middle', fill: pal.T, 'font-weight': 650, 'font-size': fs - 0.5,
-    });
-
-    haloLabel(curveXAt(lines.start, 535) - 8, Y(535) + 4, 'Ps', {
-      'text-anchor': 'end', fill: ink, 'font-weight': 650,
-    });
-    haloLabel(curveXAt(lines.finish, 515) + 8, Y(515) + 4, 'Pf', {
-      'text-anchor': 'start', fill: ink, 'font-weight': 650,
-    });
-    haloLabel(pf.at(-1)[0] + 7, Y(T_STOP) + 4, small ? 'K' : `K（${T_STOP}°C 中止线）`, {
-      'text-anchor': 'start', fill: ink, 'font-weight': 600, 'font-size': fs - 0.5,
-    });
-
-    const coolingPts = (rate, tEnd = T_ROOM) => {
-      const pts = [];
-      const eMax = Math.log10((A1 - tEnd) / rate);
-      const eStart = Math.max(L_MIN, -1);
-      if (eStart > eMax) {
-        pts.push([X(10 ** eMax), Y(tEnd)]);
-        return pts;
-      }
-      for (let e = eStart; e <= eMax; e += 0.025) {
-        const T = A1 - rate * 10 ** e;
-        pts.push([X(10 ** e), Y(T)]);
-      }
-      pts.push([X(10 ** eMax), Y(tEnd)]);
-      return pts;
-    };
-
-    const crit = criticalRates();
-    for (const [sym, sub, rate, labelT] of [['v', 'c', crit.upper, 105], ['v′', 'c', crit.lower, 105]]) {
-      const pts = coolingPts(rate, T_ROOM);
-      add('path', {
-        d: path(pts), fill: 'none', stroke: soft, 'stroke-width': 1.15,
-        'stroke-dasharray': '3 4', 'clip-path': 'url(#ttt-clip)', 'pointer-events': 'none',
-      });
-      const tLabel = (A1 - labelT) / rate;
-      if (tLabel >= 10 ** L_MIN && tLabel <= 10 ** L_MAX) {
-        const tag = haloLabel(X(tLabel) + 4, Y(labelT), sym, {
-          fill: ink, 'font-style': 'italic', 'font-weight': 600, 'font-size': fs - 0.5,
-        });
-        add('tspan', { 'font-size': fs - 2.5, dy: 3, 'font-style': 'normal' }, sub, tag);
-      }
-    }
-
-    // 四条典型参考冷却曲线（炉冷 / 空冷 / 油冷 / 水冷）及其室温组织落点标注
-    if (state.showRef) {
-      for (const [pName, pRate] of CCT_PRESETS) {
-        const logDiff = Math.abs(Math.log10(state.rate / pRate));
-        if (logDiff < 0.025) continue;
-        const pRun = cool(pRate);
-        const shortOrg = presetShortOrg(pRun.parts);
-        const pTone = dominantTone(pRun.parts, pal);
-        const pts = coolingPts(pRate, T_ROOM);
-        const refGroup = add('g', { class: 'ttt-ref-hit', 'data-rate': pRate });
-        add('title', {}, `点击切换到${pName}（${fmtRate(pRate)}）：${formatPartsInline(pRun.parts)}`, refGroup);
-        add('path', {
-          d: path(pts), fill: 'none', stroke: pTone, 'stroke-width': 1.35,
-          'stroke-opacity': 0.48, 'stroke-dasharray': '6 3', 'clip-path': 'url(#ttt-clip)',
-        }, null, refGroup);
-        add('path', {
-          d: path(pts), fill: 'none', stroke: 'transparent', 'stroke-width': 10, 'clip-path': 'url(#ttt-clip)',
-        }, null, refGroup);
-
-        const footX = X((A1 - T_ROOM) / pRate);
-        const footY = Y(T_ROOM);
-        add('circle', {
-          cx: footX, cy: footY, r: 2.8, fill: pTone, 'fill-opacity': 0.85,
-        }, null, refGroup);
-
-        if (!ultraShort && logDiff >= 0.2) {
-          const tagY = footY + (small ? 11 : 13);
-          add('rect', {
-            x: footX - 30, y: footY - 4, width: 60, height: small ? 28 : 32,
-            fill: 'transparent', class: 'ttt-ref-foot', 'data-rate': pRate,
-          }, null, refGroup);
-          add('text', {
-            x: footX, y: tagY, 'text-anchor': 'middle', 'pointer-events': 'none',
-            fill: muted, 'font-size': small ? 9 : 10, 'font-weight': 500, ...haloAttrs,
-          }, pName, refGroup);
-          add('text', {
-            x: footX, y: tagY + (small ? 10.5 : 12), 'text-anchor': 'middle', 'pointer-events': 'none',
-            fill: pTone, 'font-size': small ? 9.5 : 10.5, 'font-weight': 650, ...haloAttrs,
-          }, small ? shortOrg.replace(/\s+/g, '') : shortOrg, refGroup);
-        }
-      }
-    }
-
-    const run = cool(state.rate);
-    const activePts = coolingPts(state.rate, T_ROOM);
-    const midArrowPts = coolingPts(state.rate, 330);
+  const { add, pal, hot } = pen;
+  const { X, Y } = pen.lay;
+  drawCctEnvelope(pen);
+  const crit = criticalRates();
+  drawCriticalRates(pen, crit);
+  if (state.showRef) drawReferenceCurves(pen, state);
+  const run = cool(state.rate);
+  const activePts = coolingPath(pen.lay, state.rate, T_ROOM);
+  const midArrowPts = coolingPath(pen.lay, state.rate, 330);
+  add('path', {
+    d: path(activePts), fill: 'none', stroke: hot, 'stroke-width': 2.5,
+    'stroke-linejoin': 'round', 'clip-path': 'url(#ttt-clip)', 'pointer-events': 'none',
+  });
+  if (midArrowPts.length >= 2) {
     add('path', {
-      d: path(activePts), fill: 'none', stroke: hot, 'stroke-width': 2.5,
-      'stroke-linejoin': 'round', 'clip-path': 'url(#ttt-clip)', 'pointer-events': 'none',
+      d: path(midArrowPts), fill: 'none', stroke: 'none',
+      'marker-end': 'url(#ttt-arrow-hot)', 'clip-path': 'url(#ttt-clip)', 'pointer-events': 'none',
     });
-    if (midArrowPts.length >= 2) {
-      add('path', {
-        d: path(midArrowPts), fill: 'none', stroke: 'none',
-        'marker-end': 'url(#ttt-arrow-hot)', 'clip-path': 'url(#ttt-clip)', 'pointer-events': 'none',
-      });
+  }
+
+  const tRoom = (A1 - T_ROOM) / state.rate;
+  const presetHit = presetNameOfRate(state.rate);
+  const kicker = presetHit
+    ? `${presetHit}（${fmtRate(state.rate)}）→ 室温最终组织`
+    : `冷速 ${fmtRate(state.rate)} → 室温最终组织`;
+  const safeKnobT = clamp(state.knobT, 120, 690);
+  return {
+    run,
+    crit,
+    out: {
+      guides: [run.start, run.finish].filter(Boolean).map((p) => [p.t, p.T]),
+      curve: [...run.samples.map(([t, , f]) => [t, f]), [10 ** L_MAX, run.samples.at(-1)[2]]],
+      knob: [clamp((A1 - safeKnobT) / state.rate, 10 ** L_MIN, 10 ** L_MAX), safeKnobT],
+      stripTone: dominantTone(run.parts, pal),
+      pendingOutcome: [X(tRoom), Y(T_ROOM), run.parts, kicker],
+      cctZeroNote: run.X === 0,
+    },
+  };
+}
+
+// Ps、Pf、K 线围成的转变区，按温度分出珠光体、索氏体、屈氏体三层，并标出各线名。
+function drawCctEnvelope(pen) {
+  const { add, haloLabel, pal, fs, plotBg, ink, defs } = pen;
+  const { x0, x1, X, Y, small } = pen.lay;
+  const lines = cctCurves();
+  const toXY = ([t, T]) => [X(t), Y(T)];
+  const ps = lines.start.map(toXY);
+  const pf = lines.finish.map(toXY);
+  const zonePath = `${path([...pf, ...ps.slice().reverse()])}Z`;
+
+  const zoneClip = add('clipPath', { id: 'cct-zone-clip' }, null, defs);
+  add('path', { d: zonePath }, null, zoneClip);
+
+  // Ps–Pf–K 包络内按转变温度分出珠光体(P)、索氏体(S)、屈氏体(T) 三层组织亚区
+  const zoneGroup = add('g', { 'clip-path': 'url(#cct-zone-clip)', 'pointer-events': 'none' });
+  const subBands = [
+    ['P', 650, A1],
+    ['S', 600, 650],
+    ['T', T_STOP, 600],
+  ];
+  for (const [id, lo, hi] of subBands) {
+    add('rect', {
+      x: x0, y: Y(hi), width: x1 - x0, height: Y(lo) - Y(hi),
+      fill: pal[id], 'fill-opacity': themeNow() === 'dark' ? 0.24 : 0.19,
+    }, null, zoneGroup);
+  }
+  for (const divT of [650, 600]) {
+    add('line', {
+      x1: x0, y1: Y(divT), x2: x1, y2: Y(divT),
+      stroke: plotBg, 'stroke-opacity': 0.75, 'stroke-width': 1, 'stroke-dasharray': '3 3',
+    }, null, zoneGroup);
+  }
+
+  add('path', { d: zonePath, fill: 'none' });
+  add('path', { d: path(ps), fill: 'none', stroke: ink, 'stroke-width': 2, 'stroke-linejoin': 'round', 'pointer-events': 'none' });
+  add('path', { d: path(pf), fill: 'none', stroke: ink, 'stroke-width': 2, 'stroke-linejoin': 'round', 'pointer-events': 'none' });
+  add('line', {
+    x1: ps.at(-1)[0], y1: Y(T_STOP), x2: pf.at(-1)[0], y2: Y(T_STOP),
+    stroke: ink, 'stroke-width': 2, 'pointer-events': 'none',
+  });
+
+  const curveXAt = (arr, targetT) => {
+    let best = arr[0];
+    for (const pt of arr) {
+      if (Math.abs(pt[1] - targetT) < Math.abs(best[1] - targetT)) best = pt;
     }
+    return X(best[0]);
+  };
 
-    const tRoom = (A1 - T_ROOM) / state.rate;
-    const presetHit = presetNameOfRate(state.rate);
-    const kicker = presetHit
-      ? `${presetHit}（${fmtRate(state.rate)}）→ 室温最终组织`
-      : `冷速 ${fmtRate(state.rate)} → 室温最终组织`;
-    pendingOutcome = [X(tRoom), Y(T_ROOM), run.parts, kicker];
-    cctZeroNote = run.X === 0;
+  // P 与 S 标在缓斜 Pf 下方空白处，T 标在宽阔包络腹内，均不压黑实线
+  haloLabel(Math.min(x1 - 8, curveXAt(lines.finish, 680)), Y(680) + 15, small ? 'P' : '珠光体 P', {
+    'text-anchor': 'middle', fill: pal.P, 'font-weight': 650, 'font-size': fs - 0.5,
+  });
+  haloLabel(Math.min(x1 - 8, curveXAt(lines.finish, 624) + 10), Y(624) + 15, small ? 'S' : '索氏体 S', {
+    'text-anchor': 'start', fill: pal.S, 'font-weight': 650, 'font-size': fs - 0.5,
+  });
+  haloLabel((curveXAt(lines.start, 525) + curveXAt(lines.finish, 525)) / 2, Y(525) + 4, small ? 'T' : '屈氏体 T', {
+    'text-anchor': 'middle', fill: pal.T, 'font-weight': 650, 'font-size': fs - 0.5,
+  });
 
-    stripTone = dominantTone(run.parts, pal);
-    guides = [run.start, run.finish].filter(Boolean).map((p) => [p.t, p.T]);
-    curve = [...run.samples.map(([t, , f]) => [t, f]), [10 ** L_MAX, run.samples.at(-1)[2]]];
-    const safeKnobT = clamp(state.knobT, 120, 690);
-    knob = [clamp((A1 - safeKnobT) / state.rate, 10 ** L_MIN, 10 ** L_MAX), safeKnobT];
-    return { run, crit, out: { guides, curve, knob, stripTone, pendingOutcome, cctZeroNote } };
+  haloLabel(curveXAt(lines.start, 535) - 8, Y(535) + 4, 'Ps', {
+    'text-anchor': 'end', fill: ink, 'font-weight': 650,
+  });
+  haloLabel(curveXAt(lines.finish, 515) + 8, Y(515) + 4, 'Pf', {
+    'text-anchor': 'start', fill: ink, 'font-weight': 650,
+  });
+  haloLabel(pf.at(-1)[0] + 7, Y(T_STOP) + 4, small ? 'K' : `K（${T_STOP}°C 中止线）`, {
+    'text-anchor': 'start', fill: ink, 'font-weight': 600, 'font-size': fs - 0.5,
+  });
+}
+
+function coolingPath({ X, Y }, rate, tEnd = T_ROOM) {
+  const pts = [];
+  const eMax = Math.log10((A1 - tEnd) / rate);
+  const eStart = Math.max(L_MIN, -1);
+  if (eStart > eMax) {
+    pts.push([X(10 ** eMax), Y(tEnd)]);
+    return pts;
+  }
+  for (let e = eStart; e <= eMax; e += 0.025) {
+    const T = A1 - rate * 10 ** e;
+    pts.push([X(10 ** e), Y(T)]);
+  }
+  pts.push([X(10 ** eMax), Y(tEnd)]);
+  return pts;
+}
+
+// 上、下临界冷速 vc、v′c 的冷却曲线（虚线）和符号。
+function drawCriticalRates(pen, crit) {
+  const { add, haloLabel, fs, ink, soft } = pen;
+  const { X, Y } = pen.lay;
+  for (const [sym, sub, rate, labelT] of [['v', 'c', crit.upper, 105], ['v′', 'c', crit.lower, 105]]) {
+    const pts = coolingPath(pen.lay, rate, T_ROOM);
+    add('path', {
+      d: path(pts), fill: 'none', stroke: soft, 'stroke-width': 1.15,
+      'stroke-dasharray': '3 4', 'clip-path': 'url(#ttt-clip)', 'pointer-events': 'none',
+    });
+    const tLabel = (A1 - labelT) / rate;
+    if (tLabel >= 10 ** L_MIN && tLabel <= 10 ** L_MAX) {
+      const tag = haloLabel(X(tLabel) + 4, Y(labelT), sym, {
+        fill: ink, 'font-style': 'italic', 'font-weight': 600, 'font-size': fs - 0.5,
+      });
+      add('tspan', { 'font-size': fs - 2.5, dy: 3, 'font-style': 'normal' }, sub, tag);
+    }
+  }
+}
+
+// 炉冷、空冷、油冷、水冷四条参考冷却曲线和它们的室温组织落点；可点选切换。
+function drawReferenceCurves(pen, state) {
+  const { add, pal, muted, haloAttrs } = pen;
+  const { X, Y, small, ultraShort } = pen.lay;
+  for (const [pName, pRate] of CCT_PRESETS) {
+    const logDiff = Math.abs(Math.log10(state.rate / pRate));
+    if (logDiff < 0.025) continue;
+    const pRun = cool(pRate);
+    const shortOrg = presetShortOrg(pRun.parts);
+    const pTone = dominantTone(pRun.parts, pal);
+    const pts = coolingPath(pen.lay, pRate, T_ROOM);
+    const refGroup = add('g', { class: 'ttt-ref-hit', 'data-rate': pRate });
+    add('title', {}, `点击切换到${pName}（${fmtRate(pRate)}）：${formatPartsInline(pRun.parts)}`, refGroup);
+    add('path', {
+      d: path(pts), fill: 'none', stroke: pTone, 'stroke-width': 1.35,
+      'stroke-opacity': 0.48, 'stroke-dasharray': '6 3', 'clip-path': 'url(#ttt-clip)',
+    }, null, refGroup);
+    add('path', {
+      d: path(pts), fill: 'none', stroke: 'transparent', 'stroke-width': 10, 'clip-path': 'url(#ttt-clip)',
+    }, null, refGroup);
+
+    const footX = X((A1 - T_ROOM) / pRate);
+    const footY = Y(T_ROOM);
+    add('circle', {
+      cx: footX, cy: footY, r: 2.8, fill: pTone, 'fill-opacity': 0.85,
+    }, null, refGroup);
+
+    if (!ultraShort && logDiff >= 0.2) {
+      const tagY = footY + (small ? 11 : 13);
+      add('rect', {
+        x: footX - 30, y: footY - 4, width: 60, height: small ? 28 : 32,
+        fill: 'transparent', class: 'ttt-ref-foot', 'data-rate': pRate,
+      }, null, refGroup);
+      add('text', {
+        x: footX, y: tagY, 'text-anchor': 'middle', 'pointer-events': 'none',
+        fill: muted, 'font-size': small ? 9 : 10, 'font-weight': 500, ...haloAttrs,
+      }, pName, refGroup);
+      add('text', {
+        x: footX, y: tagY + (small ? 10.5 : 12), 'text-anchor': 'middle', 'pointer-events': 'none',
+        fill: pTone, 'font-size': small ? 9.5 : 10.5, 'font-weight': 650, ...haloAttrs,
+      }, small ? shortOrg.replace(/\s+/g, '') : shortOrg, refGroup);
+    }
+  }
 }
 
 // 等温：先冷到保温温度、保温、再淬到室温的折线。
 function drawHold(pen, state) {
   const { add, pal, hot } = pen;
   const { x0, x1, X, Y, small } = pen.lay;
-  let guides = [];
-  let curve = [];
-  let knob = null;
-  let stripTone = hot;
-  let pendingOutcome = null;
-  let cctZeroNote = false;
-    const { T, t } = state;
-    const res = hold(T, t);
-    const holdStartX = X(0.13);
-    const holdEndX = X(t);
-    const route = t <= 0.13
-      ? [[x0, Y(T_TOP - 20)], [holdEndX, Y(T)]]
-      : [[x0, Y(T_TOP - 20)], [holdStartX, Y(T)], [holdEndX, Y(T)]];
-    const quenchX = T > T_ROOM ? Math.min(x1 - 2, holdEndX + (small ? 8 : 12)) : holdEndX;
-    if (T > T_ROOM) route.push([quenchX, Y(T_ROOM)]);
+  const { T, t } = state;
+  const res = hold(T, t);
+  const holdStartX = X(0.13);
+  const holdEndX = X(t);
+  const route = t <= 0.13
+    ? [[x0, Y(T_TOP - 20)], [holdEndX, Y(T)]]
+    : [[x0, Y(T_TOP - 20)], [holdStartX, Y(T)], [holdEndX, Y(T)]];
+  const quenchX = T > T_ROOM ? Math.min(x1 - 2, holdEndX + (small ? 8 : 12)) : holdEndX;
+  if (T > T_ROOM) route.push([quenchX, Y(T_ROOM)]);
 
+  add('path', {
+    d: path(route), fill: 'none', stroke: hot, 'stroke-width': 2.5,
+    'stroke-linejoin': 'round', 'clip-path': 'url(#ttt-clip)', 'pointer-events': 'none',
+  });
+  if (t > 0.35) {
+    const midX = (Math.max(x0, holdStartX) + holdEndX) / 2;
     add('path', {
-      d: path(route), fill: 'none', stroke: hot, 'stroke-width': 2.5,
-      'stroke-linejoin': 'round', 'clip-path': 'url(#ttt-clip)', 'pointer-events': 'none',
+      d: `M${(midX - 6).toFixed(1)} ${Y(T).toFixed(1)}L${midX.toFixed(1)} ${Y(T).toFixed(1)}`,
+      fill: 'none', stroke: 'none', 'marker-end': 'url(#ttt-arrow-hot)', 'pointer-events': 'none',
     });
-    if (t > 0.35) {
-      const midX = (Math.max(x0, holdStartX) + holdEndX) / 2;
-      add('path', {
-        d: `M${(midX - 6).toFixed(1)} ${Y(T).toFixed(1)}L${midX.toFixed(1)} ${Y(T).toFixed(1)}`,
-        fill: 'none', stroke: 'none', 'marker-end': 'url(#ttt-arrow-hot)', 'pointer-events': 'none',
-      });
-    }
+  }
 
-    const kicker = T > T_ROOM
-      ? `${T}°C 保温 ${fmtTime(t)} 后淬至室温`
-      : T === T_ROOM
-        ? '直接淬至室温（20°C < Ms）→ 室温最终组织'
-        : T === MS
-          ? '230°C（Ms）→ 淬至室温最终组织'
-          : `${T}°C（低于 Ms）→ 淬至室温最终组织`;
-    pendingOutcome = [quenchX, Y(T_ROOM), res.parts, kicker];
-
-    if (res.kin) {
-      stripTone = pal[res.product.id];
-      guides = [[res.kin.ts, T], [res.kin.tf, T]];
-      for (let e = L_MIN; e <= L_MAX; e += 0.03) curve.push([10 ** e, isoFraction(T, 10 ** e)]);
-    } else {
-      stripTone = pal.M;
-      curve = [[10 ** L_MIN, martensite(T)], [10 ** L_MAX, martensite(T)]];
-    }
-    knob = [t, T];
-    return { res, out: { guides, curve, knob, stripTone, pendingOutcome, cctZeroNote } };
+  const kicker = T > T_ROOM
+    ? `${T}°C 保温 ${fmtTime(t)} 后淬至室温`
+    : T === T_ROOM
+      ? '直接淬至室温（20°C < Ms）→ 室温最终组织'
+      : T === MS
+        ? '230°C（Ms）→ 淬至室温最终组织'
+        : `${T}°C（低于 Ms）→ 淬至室温最终组织`;
+  const curve = [];
+  if (res.kin) {
+    for (let e = L_MIN; e <= L_MAX; e += 0.03) curve.push([10 ** e, isoFraction(T, 10 ** e)]);
+  } else {
+    curve.push([10 ** L_MIN, martensite(T)], [10 ** L_MAX, martensite(T)]);
+  }
+  return {
+    res,
+    out: {
+      guides: res.kin ? [[res.kin.ts, T], [res.kin.tf, T]] : [],
+      curve,
+      knob: [t, T],
+      stripTone: res.kin ? pal[res.product.id] : pal.M,
+      pendingOutcome: [quenchX, Y(T_ROOM), res.parts, kicker],
+      cctZeroNote: false,
+    },
+  };
 }
 
 // 下方转变量小图（与主图共用对数时间轴）和主图外框。
@@ -715,34 +726,8 @@ function drawKnob(pen, knob) {
   });
 }
 
-export async function mount(stage, side) {
-  const plateEl = document.createElement('div');
-  plateEl.className = 'plate';
-  plateEl.innerHTML = '<strong id="ttt-plate-title">共析钢等温转变图（TTT）</strong><span id="ttt-plate-sub">w(C) = 0.77% · 等温保温与淬火后室温组织</span>';
-
-  const refBtn = tool('ttt-ref', '参考冷速', 'curves');
-  refBtn.setAttribute('aria-pressed', 'true');
-  const resetBtn = tool('ttt-reset', '复位', 'reset');
-  const toolsEl = stageTools(refBtn, resetBtn);
-
-  const svg = svgEl('svg');
-  svg.setAttribute('class', 'stage-svg');
-  svg.setAttribute('xmlns', SVG_NS);
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', '共析钢过冷奥氏体转变图');
-  svg.style.touchAction = 'pan-y';
-  stage.append(plateEl, toolsEl, svg);
-
-  const state = {
-    mode: 'ttt',
-    T: 600,
-    t: 3,
-    rate: 40,
-    knobT: 480,
-    showRef: true,
-  };
-
-  side.innerHTML = `
+// 侧栏的静态骨架。模板里的缩进原样保留。
+const SIDEBAR_HTML = `
     <h2>过冷奥氏体转变图</h2>
     <div class="seg cols-2" id="mode" role="group" aria-label="转变图类型">
       <button type="button" data-mode="ttt">等温 TTT</button>
@@ -771,6 +756,35 @@ export async function mount(stage, side) {
     <p class="callout" id="say"></p>
     <p class="hint">共析碳钢，w(C) = 0.77%，A₁ = 727°C，Ms = 230°C，Mf = −50°C。时间自冷至 A₁ 起算；CCT 曲线由等温动力学按叠加法则求得，末端标出冷至室温（20°C）的最终组织。</p>
   `;
+
+export async function mount(stage, side) {
+  const plateEl = document.createElement('div');
+  plateEl.className = 'plate';
+  plateEl.innerHTML = '<strong id="ttt-plate-title">共析钢等温转变图（TTT）</strong><span id="ttt-plate-sub">w(C) = 0.77% · 等温保温与淬火后室温组织</span>';
+
+  const refBtn = tool('ttt-ref', '参考冷速', 'curves');
+  refBtn.setAttribute('aria-pressed', 'true');
+  const resetBtn = tool('ttt-reset', '复位', 'reset');
+  const toolsEl = stageTools(refBtn, resetBtn);
+
+  const svg = svgEl('svg');
+  svg.setAttribute('class', 'stage-svg');
+  svg.setAttribute('xmlns', SVG_NS);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', '共析钢过冷奥氏体转变图');
+  svg.style.touchAction = 'pan-y';
+  stage.append(plateEl, toolsEl, svg);
+
+  const state = {
+    mode: 'ttt',
+    T: 600,
+    t: 3,
+    rate: 40,
+    knobT: 480,
+    showRef: true,
+  };
+
+  side.innerHTML = SIDEBAR_HTML;
   const $ = (id) => side.querySelector(id);
 
   function tones() {

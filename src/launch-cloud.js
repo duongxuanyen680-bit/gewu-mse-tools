@@ -1,4 +1,5 @@
 import { A1, MS, MF, kinetics } from './core/ttt.js';
+import { parseColor, rgbCss } from './core/color.js';
 
 // 启动页的粒子云：同一批粒子，选哪个模块就重排成那个模块的形态。
 // 每个形态都是 COUNT 个点，坐标落在 [-1.2, 1.2]³；第四个数是 1 表示强调点（取模块的回火色），第五个数是粒径权重。
@@ -814,39 +815,6 @@ const VIEW = {
   ttt: [-0.03, 0.22, -0.07],
 };
 
-function parseRgb(str, fallback) {
-  if (!str) return fallback;
-  const c = str.trim().toLowerCase();
-  if (c.startsWith('#')) {
-    if (c.length >= 7) {
-      const r = parseInt(c.slice(1, 3), 16);
-      const g = parseInt(c.slice(3, 5), 16);
-      const b = parseInt(c.slice(5, 7), 16);
-      if (Number.isFinite(r + g + b)) return [r, g, b];
-    } else if (c.length === 4) {
-      const r = parseInt(c[1] + c[1], 16);
-      const g = parseInt(c[2] + c[2], 16);
-      const b = parseInt(c[3] + c[3], 16);
-      if (Number.isFinite(r + g + b)) return [r, g, b];
-    }
-  }
-  const m = c.match(/^rgba?\(([^)]+)\)$/);
-  if (m) {
-    const nums = m[1].trim().split(/[\s,/]+/).slice(0, 3).map(Number);
-    if (nums.length === 3 && nums.every(Number.isFinite)) return nums;
-  }
-  const srgb = c.match(/^color\(srgb\s+([^\s)]+)\s+([^\s)]+)\s+([^\s)/]+)/);
-  if (srgb) {
-    const nums = srgb.slice(1, 4).map((v) => Math.round(Number(v) * 255));
-    if (nums.every(Number.isFinite)) return nums;
-  }
-  return fallback;
-}
-
-function rgbCss(rgb) {
-  return `rgb(${Math.round(rgb[0])}, ${Math.round(rgb[1])}, ${Math.round(rgb[2])})`;
-}
-
 // 在 canvas 上画粒子云。center() 给出形态中心和半径（CSS 像素），colors() 给出 [普通色, 强调色]。
 // 拿不到 2D 上下文（比如测试环境）就什么都不做。
 export function cloud(canvas, { center, colors, still }) {
@@ -899,11 +867,11 @@ export function cloud(canvas, { center, colors, still }) {
     const [inkStr, heatStr] = colors();
     if (inkStr !== rawInk) {
       rawInk = inkStr;
-      goalInkRgb = parseRgb(inkStr, goalInkRgb);
+      goalInkRgb = parseColor(inkStr) ?? goalInkRgb;
     }
     if (heatStr !== rawHeat) {
       rawHeat = heatStr;
-      goalHeatRgb = parseRgb(heatStr, goalHeatRgb);
+      goalHeatRgb = parseColor(heatStr) ?? goalHeatRgb;
     }
     if (snap || !colorReady) {
       inkRgb = goalInkRgb.slice();
@@ -912,21 +880,36 @@ export function cloud(canvas, { center, colors, still }) {
     }
   }
 
+  // 画一帧：画布跟随尺寸，视角和颜色缓动，粒子走向目标形态并按深度分层投影，最后分层上色。
   function render(dt, snapColor) {
+    const size = fitCanvas();
+    if (!size) return;
+    const calm = still();
+    syncColors(calm || snapColor);
+    easeView(dt, calm);
+    const { x: cx, y: cy, r } = center();
+    if (!(r > 0)) return;
+    const paths = projectParticles(dt, calm, cx, cy, r, size.dpr);
+    paintPaths(paths, size);
+  }
+
+  function fitCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     const cw = Math.round(w * dpr);
     const ch = Math.round(h * dpr);
-    if (cw <= 0 || ch <= 0) return;
+    if (cw <= 0 || ch <= 0) return null;
     if (canvas.width !== cw || canvas.height !== ch) {
       canvas.width = cw;
       canvas.height = ch;
     }
 
-    const calm = still();
-    syncColors(calm || snapColor);
+    return { dpr, cw, ch };
+  }
 
+  // 自转、指针倾斜、视角和颜色向目标缓动；少动效时直接到位。
+  function easeView(dt, calm) {
     if (calm) {
       curTiltX = 0;
       curTiltY = 0;
@@ -946,10 +929,10 @@ export function cloud(canvas, { center, colors, still }) {
         heatRgb[c] += (goalHeatRgb[c] - heatRgb[c]) * kCol;
       }
     }
+  }
 
-    const { x: cx, y: cy, r } = center();
-    if (!(r > 0)) return;
-
+  // 每个粒子向目标位置走一步（带一点旋涡），再投影到画布，按深度落进 BANDS 层、按强调程度分成墨色、混色、回火色三组路径。
+  function projectParticles(dt, calm, cx, cy, r, dpr) {
     const ay = curView[0] + (calm ? 0 : Math.sin(spin) * curView[1]) + curTiltX * 0.42;
     const ax = curView[2] + curTiltY * 0.3;
     const sy = Math.sin(ay);
@@ -1050,7 +1033,11 @@ export function cloud(canvas, { center, colors, still }) {
         inkUsed[band] = 1;
       }
     }
+    return { inkPaths, mixPaths, heatPaths, inkUsed, mixUsed, heatUsed, haloSoft, haloCore, hasHaloSoft, hasHaloCore, dark };
+  }
 
+  // 先铺回火色光晕，再由远到近逐层填色，近的更实。
+  function paintPaths({ inkPaths, mixPaths, heatPaths, inkUsed, mixUsed, heatUsed, haloSoft, haloCore, hasHaloSoft, hasHaloCore, dark }, { cw, ch }) {
     g.clearRect(0, 0, cw, ch);
 
     const inkStyle = rgbCss(inkRgb);

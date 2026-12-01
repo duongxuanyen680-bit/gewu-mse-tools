@@ -7,16 +7,21 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "audit": "vitest run src/core/ternary-audit.test.js",
+    "lint": "eslint .",
+    "audit": "vitest run --mode audit src/core/ternary-audit.test.js src/core/ternary-limited.test.js",
     "qa": "node qa/shoot.mjs",
     "verify": "node qa/verify/verify.mjs",
-    "check": "npm test -s -- --reporter=dot && vite build --logLevel error && node qa/verify/verify.mjs",
+    "ab": "node qa/refactor-ab.mjs",
+    "check": "eslint . && npm test -s -- --reporter=dot && vite build --logLevel error && node qa/verify/verify.mjs",
     "deploy": "vite build --logLevel error && npx wrangler pages deploy dist --project-name mse-tools --branch main --commit-dirty=true"
   },
   "dependencies": {
     "three": "0.170.0"
   },
   "devDependencies": {
+    "eslint": "^9.39.5",
+    "espree": "^10.4.0",
+    "globals": "^15.15.0",
     "happy-dom": "^15.11.7",
     "pixelmatch": "8.0.0",
     "playwright": "1.49.1",

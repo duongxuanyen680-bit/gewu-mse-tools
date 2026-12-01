@@ -1,9 +1,9 @@
 export const CEM = 6.69;
 export const FERRITE_RT = 0.0008;
 export const FERRITE_727 = 0.0218;
-export const EUTECTOID = 0.77;
+const EUTECTOID = 0.77;
 export const E_GAMMA = 2.11;
-export const E_LIQUID = 4.3;
+const E_LIQUID = 4.3;
 export const T_MIN = 550;
 export const T_MAX = 1600;
 
@@ -296,7 +296,7 @@ export const POINT_NUDGE = {
   S: [16, 16], P: [10, 16], K: [-12, 14],
 };
 
-export function textWidth(text, fontSize) {
+function textWidth(text, fontSize) {
   let width = 0;
   for (const ch of text) width += GLYPH[ch] ?? 13;
   return width * (fontSize / 13);
@@ -312,7 +312,7 @@ export function textBox(text, x, y, fontSize, anchor = 'middle') {
   return { x: left, y: y - asc, w, h: asc + desc };
 }
 
-export function labelFont(text) {
+function labelFont(text) {
   return text.length > 6 ? 12 : 13;
 }
 
@@ -363,11 +363,11 @@ function hitsVertical(box, x, y0, y1) {
 export const INSET_INK = '#25282d';
 // 1280×860 的舞台是 960×768。加高到这个高度，主图不缩放。外框在横轴标题下，不进 plotLayout 的绘图区。
 export const DIAGRAM_VIEW = { width: 960, height: 768 };
-export const INSET_FRAME = { x: 304, y: 644, w: 620, h: 96, plotX: 306, plotY: 646, plotW: 616, plotH: 92 };
+const INSET_FRAME = { x: 304, y: 644, w: 620, h: 96, plotX: 306, plotY: 646, plotW: 616, plotH: 92 };
 
-export function insetCursor(w, t) {
+// 成分线在包晶插图里的位置。frame 缺省是桌面版插图；窄屏传它自己排出的插图框。
+export function insetCursor(w, t, frame = insetFrame()) {
   if (!(w <= 0.6)) return null;
-  const frame = insetFrame();
   const x = frame.plotX + (w / 0.6) * frame.plotW;
   const y = t != null && t >= 1394 && t <= 1538
     ? frame.plotY + ((1538 - t) / 144) * frame.plotH
@@ -759,23 +759,20 @@ export function tieLine(w, t) {
 
 export function plotLayout(width = 960, height = 640) {
   const pad = { l: 64, r: 28, t: 22, b: 48 };
-  const x0 = pad.l;
-  const y0 = pad.t;
-  const x1 = width - pad.r;
-  const y1 = height - pad.b;
-  const c0 = 0;
-  const c1 = CEM;
-  const t0 = T_MIN;
-  const t1 = T_MAX;
+  return { ...plotFrame(pad.l, pad.t, width - pad.r, height - pad.b), pad, width, height };
+}
+
+// 绘图区 (x0, y0)–(x1, y1) 上，含碳量 0–6.69% 横排，温度 T_MAX 在上、T_MIN 在下。
+export function plotFrame(x0, y0, x1, y1) {
   const toXY = (c, t) => ({
-    x: x0 + ((c - c0) / (c1 - c0)) * (x1 - x0),
-    y: y0 + ((t1 - t) / (t1 - t0)) * (y1 - y0),
+    x: x0 + (c / CEM) * (x1 - x0),
+    y: y0 + ((T_MAX - t) / (T_MAX - T_MIN)) * (y1 - y0),
   });
   const toCT = (x, y) => ({
-    c: c0 + ((x - x0) / (x1 - x0)) * (c1 - c0),
-    t: t1 - ((y - y0) / (y1 - y0)) * (t1 - t0),
+    c: ((x - x0) / (x1 - x0)) * CEM,
+    t: T_MAX - ((y - y0) / (y1 - y0)) * (T_MAX - T_MIN),
   });
-  return { toXY, toCT, pad, width, height, x0, y0, x1, y1 };
+  return { toXY, toCT, x0, y0, x1, y1 };
 }
 
 export function roomPhase(w) {
@@ -828,7 +825,7 @@ function blankMicro() {
 }
 
 // 分支跟 kindOf 走，类型名和组织数值对同一成分不会分家。
-export function microstructure(w) {
+function microstructure(w) {
   const m = blankMicro();
   const kind = kindOf(w);
   if (kind === '工业纯铁') {

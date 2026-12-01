@@ -12,9 +12,7 @@ import {
   pickClearSite,
   segmentHitsBox,
   interior,
-  isConvex,
   isothermCaptions,
-  openSegmentsCross,
   mix,
   modelById,
   phaseVolumes,
@@ -28,7 +26,6 @@ import {
   legendNamesFor,
   legendTitle,
   formatVolumeTemperature,
-  temperatureSpec,
   verticalPlaneLines,
   volumeSampleKnots,
   verticalSection,
@@ -39,10 +36,6 @@ const AB = [[1, 0, 0], [0, 1, 0]];
 const B10 = [[0.9, 0.1, 0], [0, 0.1, 0.9]];
 const A20 = [[0.2, 0.8, 0], [0.2, 0, 0.8]];
 const CUTS = [['A–B', AB], ['B=10%', B10], ['A=20%', A20]];
-
-function onEdge(w) {
-  return Math.min(w[0], w[1], w[2]) <= 1e-8;
-}
 
 function glyphWidth(text) {
   let width = 0;
@@ -914,7 +907,7 @@ describe('三元相图知识', () => {
     const onAb = (fromA, s) => (fromA ? [1 - s, s, 0] : [s, 1 - s, 0]);
     for (const id of ['insoluble', 'limited']) {
       const model = modelById(id);
-      const spec = temperatureSpec(id);
+      const spec = modelById(id).spec;
       const edge = spec.edges.ab;
       const branches = [
         { fromA: true, Tm: spec.A, sE: edge.e[1], name: 'A' },
@@ -944,11 +937,11 @@ describe('三元相图知识', () => {
   });
 
   it('温度规格改一处，特征点和体积结点一起变', () => {
-    const spec = temperatureSpec('insoluble');
+    const spec = modelById('insoluble').spec;
     const model = MODELS.find((item) => item.id === 'insoluble');
     const savedTe = spec.te;
     const savedEdge = spec.edges.ab.t;
-    const limited = temperatureSpec('limited');
+    const limited = modelById('limited').spec;
     const savedTop = limited.top;
     try {
       spec.te = savedTe + 0.013;
@@ -2000,24 +1993,6 @@ describe('三元相图知识', () => {
     }
   }, 30000);
 
-  function liquidFaults(stages) {
-    const faults = [];
-    const left = new Set();
-    let solid = false;
-    for (let i = 0; i < stages.length; i += 1) {
-      const row = stages[i];
-      const name = row.name;
-      const liquid = name.split(/[+→]/).includes('L');
-      // 四相反应只落在一个温度上，不是液相重新占了一段温区。
-      const point = name.includes('→') && row.t0 - row.t1 < 1e-6;
-      if (solid && liquid && !point) faults.push(`液相再现 ${name}`);
-      if (!liquid) solid = true;
-      if (liquid && left.has(name) && !point) faults.push(`回到 ${name}`);
-      if (liquid && stages[i + 1] && stages[i + 1].name !== name) left.add(name);
-    }
-    return faults;
-  }
-
   function interiorGrid(step) {
     const pts = [];
     for (let i = 1; i < step; i += 1) {
@@ -2253,29 +2228,6 @@ describe('三元相图知识', () => {
       }
     }
   }, 30000);
-
-  function triVerts(poly) {
-    const alpha = poly.slice().sort((p, q) => q[0] - p[0])[0];
-    const beta = poly.slice().sort((p, q) => q[1] - p[1])[0];
-    const gamma = poly.find((p) => p !== alpha && p !== beta);
-    return [alpha, beta, gamma];
-  }
-
-  function bary3(point, poly) {
-    const [a, b, c] = triVerts(poly);
-    const area = (u, v, w) => {
-      const U = toXY(u);
-      const V = toXY(v);
-      const W = toXY(w);
-      return (V[0] - U[0]) * (W[1] - U[1]) - (V[1] - U[1]) * (W[0] - U[0]);
-    };
-    const den = area(a, b, c);
-    return [area(point, b, c) / den, area(a, point, c) / den, area(a, b, point) / den];
-  }
-
-  function abgAt(model, T) {
-    return horizontal(model, T).find((row) => row.name === 'α+β+γ')?.polygon;
-  }
 
   // 宽度短于这个值的段是贴边或零长，先丢掉，不算重入。REVIEW-827.md L1072，例子是 50/16/34 末尾的 0→0。
   const SHORT_STAGE = 1e-6;

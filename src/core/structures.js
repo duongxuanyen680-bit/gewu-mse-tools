@@ -2,7 +2,7 @@ import { cartesian, solve3, wrap01 } from './geom.js';
 
 const PHI = (1 + Math.sqrt(5)) / 2;
 
-export function wrapKey(p) {
+function wrapKey(p) {
   return p.map((v) => {
     let w = wrap01(v);
     if (w > 1 - 1e-8) w = 0;
@@ -339,7 +339,7 @@ function evenPerms(v) {
   return [[x, y, z], [z, x, y], [y, z, x]];
 }
 
-export function c60Positions() {
+function c60Positions() {
   const sets = [
     [0, 1, 3 * PHI],
     [1, 2 + PHI, 2 * PHI],
@@ -360,7 +360,7 @@ export function c60Positions() {
   return uniq;
 }
 
-export function c60Graph(points = c60Positions()) {
+function c60Graph(points = c60Positions()) {
   const dmin = points.reduce((best, p, i) => {
     for (let j = i + 1; j < points.length; j += 1) {
       const d = Math.hypot(points[j][0] - p[0], points[j][1] - p[1], points[j][2] - p[2]);
@@ -394,28 +394,6 @@ function c60Faces(points, adj) {
   const faces = [];
   for (let u = 0; u < adj.length; u += 1) {
     for (const v of adj[u]) {
-      const radial = points[v];
-      const incoming = [points[u][0] - points[v][0], points[u][1] - points[v][1], points[u][2] - points[v][2]];
-      let w = null;
-      let best = Infinity;
-      for (const cand of adj[v]) {
-        if (cand === u) continue;
-        const outgoing = [points[cand][0] - points[v][0], points[cand][1] - points[v][1], points[cand][2] - points[v][2]];
-        const cross = [
-          incoming[1] * outgoing[2] - incoming[2] * outgoing[1],
-          incoming[2] * outgoing[0] - incoming[0] * outgoing[2],
-          incoming[0] * outgoing[1] - incoming[1] * outgoing[0],
-        ];
-        const ang = Math.atan2(
-          cross[0] * radial[0] + cross[1] * radial[1] + cross[2] * radial[2],
-          incoming[0] * outgoing[0] + incoming[1] * outgoing[1] + incoming[2] * outgoing[2],
-        );
-        const turn = ang <= 0 ? ang + Math.PI * 2 : ang;
-        if (turn < best) {
-          best = turn;
-          w = cand;
-        }
-      }
       const cycle = [u, v];
       let prev = u;
       let cur = v;

@@ -1,31 +1,51 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { arrowMetrics } from './core/arrow.js';
-import { cssVar, onTheme } from './theme.js';
+import { cssVar, onTheme, themeNow } from './theme.js';
 
+// 三维画面的唯一运行时：渲染器、相机、轨道控制、按需渲染、取景、截图和销毁都在这里。
+// 模块只描述差异：相机、取景、灯光、背景色和色调映射。
+//
+// frame(camera, w, h)：自定义取景。缺省时透视相机按宽高比，正交相机按 orthoSize 定高。
+// background：画面底色的 CSS 变量名，每帧读一次，换明暗不用另外通知。
+// exposure：{ light, dark }。给了就开 ACES 色调映射，曝光随明暗取值。
+// lights：灯光数组。缺省是一盏半球光加一盏平行光。
+// settle：拖动结束后再画几帧，让阻尼停稳。
 export function createView(container, {
   target = [0.5, 0.5, 0.5],
   position = [2.4, -2.6, 1.8],
   projection = 'perspective',
+  fov = 42,
+  near = projection === 'ortho' ? -100 : 0.02,
+  far = projection === 'ortho' ? 100 : 80,
   orthoSize = 3.25,
   zoom = 1,
+  frame = null,
+  background = '--stage',
+  exposure = null,
+  lights = null,
+  controls: controlOptions = {},
+  settle = 1,
+  prepend = false,
   label = '三维交互模型',
 } = {}) {
   const canvas = document.createElement('canvas');
   canvas.className = 'view-canvas';
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', label);
-  container.appendChild(canvas);
+  if (prepend) container.prepend(canvas);
+  else container.appendChild(canvas);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  if (exposure) renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
   const scene = new THREE.Scene();
   const ortho = projection === 'ortho';
   const camera = ortho
-    ? new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 100)
-    : new THREE.PerspectiveCamera(42, 1, 0.02, 80);
+    ? new THREE.OrthographicCamera(-1, 1, 1, -1, near, far)
+    : new THREE.PerspectiveCamera(fov, 1, near, far);
   if (ortho) camera.zoom = zoom;
   camera.up.set(0, 0, 1);
   camera.position.set(position[0], position[1], position[2]);
@@ -34,12 +54,10 @@ export function createView(container, {
   controls.target.set(target[0], target[1], target[2]);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
+  Object.assign(controls, controlOptions);
   controls.update();
 
-  const hemi = new THREE.HemisphereLight(0xfff6e8, 0x3a342c, 0.85);
-  const sun = new THREE.DirectionalLight(0xffffff, 1.15);
-  sun.position.set(3, -4, 6);
-  scene.add(hemi, sun);
+  scene.add(...(lights || defaultLights()));
 
   let alive = true;
   let raf = 0;
@@ -50,10 +68,8 @@ export function createView(container, {
   const paint = () => {
     if (painting) return;
     painting = true;
-    const mod = document.documentElement.dataset.module;
-    const cool = mod === 'structures' || mod === 'lattice' || mod === 'ternary';
-    const token = mod === 'stereo' ? '--sphere' : (cool ? '--stage-cool' : '--stage');
-    scene.background = new THREE.Color(cssVar(token) || '#fbfcfd');
+    if (exposure) renderer.toneMappingExposure = themeNow() === 'dark' ? exposure.dark : exposure.light;
+    scene.background = new THREE.Color(cssVar(background));
     const moving = controls.update();
     renderer.render(scene, camera);
     painting = false;
@@ -79,29 +95,29 @@ export function createView(container, {
   controls.addEventListener('change', () => {
     if (!painting) kick(1);
   });
-  controls.addEventListener('end', () => kick(1));
+  controls.addEventListener('end', () => kick(settle));
 
-  const fit = () => {
-    const w = container.clientWidth || 1;
-    const h = container.clientHeight || 1;
+  const size = () => [container.clientWidth || 1, container.clientHeight || 1];
+
+  const fit = (w, h) => {
+    if (frame) return frame(camera, w, h);
+    const aspect = w / Math.max(h, 1);
     if (camera.isOrthographicCamera) {
-      const aspect = w / Math.max(h, 1);
       camera.left = (-orthoSize * aspect) / 2;
       camera.right = (orthoSize * aspect) / 2;
       camera.top = orthoSize / 2;
       camera.bottom = -orthoSize / 2;
     } else {
-      camera.aspect = w / Math.max(h, 1);
+      camera.aspect = aspect;
     }
     camera.updateProjectionMatrix();
   };
 
   let onResize = null;
   const resize = () => {
-    const w = container.clientWidth || 1;
-    const h = container.clientHeight || 1;
+    const [w, h] = size();
     renderer.setSize(w, h, false);
-    fit();
+    fit(w, h);
     paint();
     if (coast > 0) kick(0);
     onResize?.();
@@ -117,8 +133,13 @@ export function createView(container, {
     camera,
     controls,
     renderer,
+    canvas,
     paint,
     kick,
+    // 取景依赖相机朝向或模块状态时，状态变了重新取一次景。
+    refit() {
+      fit(...size());
+    },
     setLabel(text) {
       if (text) canvas.setAttribute('aria-label', text);
     },
@@ -136,6 +157,8 @@ export function createView(container, {
       if (camera.isOrthographicCamera) camera.zoom = zoom;
       controls.target.set(target[0], target[1], target[2]);
       controls.update();
+      // 取景可能跟相机朝向走。只复位位置会留下上一视角的取景窗口。
+      fit(...size());
       paint();
     },
     capture(scale = 2) {
@@ -144,7 +167,7 @@ export function createView(container, {
       const pr = renderer.getPixelRatio();
       renderer.setPixelRatio(1);
       renderer.setSize(Math.round(w * scale), Math.round(h * scale), false);
-      fit();
+      fit(w, h);
       paint();
       const out = document.createElement('canvas');
       out.width = renderer.domElement.width;
@@ -160,18 +183,36 @@ export function createView(container, {
       observer.disconnect();
       offTheme();
       controls.dispose();
-      scene.traverse((obj) => {
-        if (obj.geometry) obj.geometry.dispose();
-        const mats = obj.material ? (Array.isArray(obj.material) ? obj.material : [obj.material]) : [];
-        for (const m of mats) {
-          if (m.map) m.map.dispose();
-          m.dispose?.();
-        }
-      });
+      disposeTree(scene);
       renderer.dispose();
       canvas.remove();
     },
   };
+}
+
+function defaultLights() {
+  const hemi = new THREE.HemisphereLight(0xfff6e8, 0x3a342c, 0.85);
+  const sun = new THREE.DirectionalLight(0xffffff, 1.15);
+  sun.position.set(3, -4, 6);
+  return [hemi, sun];
+}
+
+// 释放一棵物体树占用的几何体、材质和贴图，然后清空它。
+// keep 里的几何体是模块共用的，不释放。
+export function disposeTree(node, keep = []) {
+  const kept = new Set(keep);
+  const geometries = new Set();
+  const materials = new Set();
+  node.traverse((obj) => {
+    if (obj.geometry && !kept.has(obj.geometry)) geometries.add(obj.geometry);
+    for (const mat of obj.material ? [].concat(obj.material) : []) materials.add(mat);
+  });
+  for (const mat of materials) {
+    mat.map?.dispose();
+    mat.dispose?.();
+  }
+  for (const geometry of geometries) geometry.dispose();
+  node.clear();
 }
 
 export function textSprite(text, color = '#141a21', background = '') {

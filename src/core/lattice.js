@@ -2,7 +2,7 @@ import { cartesian, cellVolume, gcdAll, len, wrap01 } from './geom.js';
 
 const CUBIC = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 
-export function hcpVectors(a = 1, coverA = Math.sqrt(8 / 3)) {
+function hcpVectors(a = 1, coverA = Math.sqrt(8 / 3)) {
   const c = a * coverA;
   return [[a, 0, 0], [-a / 2, (a * Math.sqrt(3)) / 2, 0], [0, 0, c]];
 }
@@ -28,7 +28,7 @@ function images(basis) {
   return out;
 }
 
-export function neighborDistances(basis, vectors) {
+function neighborDistances(basis, vectors) {
   const origin = basis[0];
   const dists = [];
   for (const f of images(basis)) {
@@ -62,7 +62,7 @@ function cubicFamily(v) {
   return `⟨${idx.join('')}⟩`;
 }
 
-export function voidShells(site, basis, vectors, R) {
+function voidShells(site, basis, vectors, R) {
   const groups = [];
   for (const f of images(basis)) {
     const delta = [f[0] - site[0], f[1] - site[1], f[2] - site[2]];

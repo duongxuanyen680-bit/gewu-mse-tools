@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { bccOctahedral100Text, coordinationEdges, latticeFigure, DISPLAY_RADIUS, HCP_CLOSE_PACKED_DIRECTION } from '../core/lattice.js';
-import { meshArrow } from '../scene.js';
+import { createView, disposeTree, meshArrow } from '../scene.js';
 import { cssVar, onTheme, themeNow } from '../theme.js';
-import { showBars, stageTools, tool } from '../ui.js';
+import { showBars } from '../notation.js';
+import { stageTools, tool } from '../ui.js';
 
 export const HCP_CLOSE_PACKED = showBars(HCP_CLOSE_PACKED_DIRECTION);
 
@@ -50,10 +50,10 @@ const COPY = {
 
 function atomColors() {
   return {
-    lattice: cssVar('--lattice') || '#0e7466',
-    center: cssVar('--center') || '#b8532c',
-    octa: cssVar('--octa') || '#b8532c',
-    tetra: cssVar('--tetra') || '#7c5ac5',
+    lattice: cssVar('--lattice'),
+    center: cssVar('--center'),
+    octa: cssVar('--octa'),
+    tetra: cssVar('--tetra'),
   };
 }
 
@@ -94,16 +94,9 @@ function octText(metrics) {
   return `${bccOctahedral100Text(along100.ratio)} / ${fmt(along110.ratio, 3)}`;
 }
 
-export async function mount(stage, side) {
-  const style = document.createElement('style');
-  style.id = 'lat-style';
-  style.textContent = LAT_CSS;
-  document.head.appendChild(style);
-  let type = 'bcc';
-  const show = { ...DEFAULT_SHOW };
-  let radius = DISPLAY_RADIUS.value;
-
-  side.innerHTML = `
+// 侧栏骨架，半径滑块按初始值填好。模板里的缩进原样保留。
+function sidebarHtml(radius) {
+  return `
     <h2>点阵与间隙</h2>
     <div class="seg cols-3" id="lat-kind" role="group" aria-label="点阵类型"></div>
     <section class="readout" aria-live="polite">
@@ -125,6 +118,14 @@ export async function mount(stage, side) {
     </section>
     <p class="prose" id="lat-note"></p>
   `;
+}
+
+export async function mount(stage, side) {
+  let type = 'bcc';
+  const show = { ...DEFAULT_SHOW };
+  let radius = DISPLAY_RADIUS.value;
+
+  side.innerHTML = sidebarHtml(radius);
 
   const kind = side.querySelector('#lat-kind');
   for (const id of ['bcc', 'fcc', 'hcp']) {
@@ -162,31 +163,6 @@ export async function mount(stage, side) {
   `;
   stage.append(badge, actions, legend);
 
-  const canvas = document.createElement('canvas');
-  canvas.className = 'view-canvas';
-  canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', '点阵与间隙三维模型');
-  stage.prepend(canvas);
-
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-  camera.up.set(0, 0, 1);
-  const orbit = new OrbitControls(camera, canvas);
-  orbit.enableDamping = true;
-  orbit.dampingFactor = 0.075;
-  orbit.rotateSpeed = 0.66;
-  orbit.zoomSpeed = 0.82;
-  orbit.panSpeed = 0.42;
-  orbit.enablePan = true;
-  orbit.minDistance = 3.2;
-  orbit.maxDistance = 14;
-
-  const root = new THREE.Group();
-  scene.add(root);
   const hemisphere = new THREE.HemisphereLight(0xffffff, 0x8797a5, 1.75);
   const key = new THREE.DirectionalLight(0xffffff, 2.25);
   key.position.set(4.8, -5.6, 7.4);
@@ -194,47 +170,32 @@ export async function mount(stage, side) {
   fill.position.set(-5.2, 2.8, 3.8);
   const rim = new THREE.DirectionalLight(0xc7b8ff, 0.6);
   rim.position.set(2.2, 5.6, -2.4);
-  scene.add(hemisphere, key, fill, rim);
-
-  let alive = true;
-  let raf = 0;
-  let coast = 0;
-  let painting = false;
-  const paint = () => {
-    if (painting) return;
-    painting = true;
-    const moving = orbit.update();
-    renderer.render(scene, camera);
-    painting = false;
-    if (moving) coast = Math.max(coast, 1);
-  };
-  const loop = () => {
-    raf = 0;
-    if (!alive) return;
-    paint();
-    if (coast > 0) {
-      coast -= 1;
-      raf = requestAnimationFrame(loop);
-    }
-  };
-  const kick = (frames = 1) => {
-    coast = Math.max(coast, frames);
-    if (!raf && alive) raf = requestAnimationFrame(loop);
-  };
-  orbit.addEventListener('start', () => kick(8));
-  orbit.addEventListener('change', () => { if (!painting) kick(1); });
-  orbit.addEventListener('end', () => kick(16));
-
-  function resize() {
-    const w = stage.clientWidth || 1;
-    const h = stage.clientHeight || 1;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / Math.max(h, 1);
-    camera.updateProjectionMatrix();
-    paint();
-  }
-  const observer = new ResizeObserver(resize);
-  observer.observe(stage);
+  const view = createView(stage, {
+    prepend: true,
+    label: '点阵与间隙三维模型',
+    fov: 34,
+    near: 0.1,
+    far: 100,
+    target: [0, 0, 0],
+    position: [0, 0, 0],
+    background: '--stage-cool',
+    exposure: { light: 1.08, dark: 1.2 },
+    lights: [hemisphere, key, fill, rim],
+    controls: {
+      dampingFactor: 0.075,
+      rotateSpeed: 0.66,
+      zoomSpeed: 0.82,
+      panSpeed: 0.42,
+      enablePan: true,
+      minDistance: 3.2,
+      maxDistance: 14,
+    },
+    settle: 16,
+  });
+  const { scene, camera, canvas, paint, kick } = view;
+  const orbit = view.controls;
+  const root = new THREE.Group();
+  scene.add(root);
 
   function placeCamera(distance) {
     const pose = cameraPlacement(distance);
@@ -247,12 +208,10 @@ export async function mount(stage, side) {
   }
 
   function draw(resetView) {
-    disposeGroup(root);
+    disposeTree(root);
     const dark = themeNow() === 'dark';
     const colors = atomColors();
-    renderer.toneMappingExposure = dark ? 1.2 : 1.08;
-    scene.background = new THREE.Color(cssVar('--stage-cool') || '#fbfcfd');
-    hemisphere.groundColor.set(cssVar('--muted') || '#141a21');
+    hemisphere.groundColor.set(cssVar('--muted'));
     const fig = latticeFigure(type, radius);
     const copy = COPY[type];
     root.add(cellLines(fig.cellEdges, dark));
@@ -268,12 +227,12 @@ export async function mount(stage, side) {
     const sites = siteRadii(fig.metrics, radius);
     if (show.octaAtoms) root.add(atomGroup(fig.octaSites, sites.octa, colors.octa, dark, true));
     if (show.tetraAtoms) root.add(atomGroup(fig.tetraSites, sites.tetra, colors.tetra, dark, true));
-    if (show.closePlane) root.add(planeGroup(fig.plane, cssVar('--pack-plane') || '#0e7466', dark));
+    if (show.closePlane) root.add(planeGroup(fig.plane, cssVar('--pack-plane'), dark));
     if (show.closeDirection) {
       const arrow = meshArrow(
         fig.direction.from,
         fig.direction.to,
-        cssVar('--pack-dir') || '#b8532c',
+        cssVar('--pack-dir'),
         0.02,
         0.02,
         { depthTest: false },
@@ -359,44 +318,14 @@ export async function mount(stage, side) {
   });
 
   const offTheme = onTheme(() => draw(false));
-  resize();
   draw(true);
-
-  function capture() {
-    const w = stage.clientWidth || 800;
-    const h = stage.clientHeight || 600;
-    const pixelRatio = renderer.getPixelRatio();
-    renderer.setPixelRatio(1);
-    renderer.setSize(Math.round(w * 2), Math.round(h * 2), false);
-    camera.aspect = w / Math.max(h, 1);
-    camera.updateProjectionMatrix();
-    paint();
-    const out = document.createElement('canvas');
-    out.width = renderer.domElement.width;
-    out.height = renderer.domElement.height;
-    out.getContext('2d').drawImage(renderer.domElement, 0, 0);
-    renderer.setPixelRatio(pixelRatio);
-    resize();
-    return out;
-  }
 
   return {
     destroy() {
-      alive = false;
-      if (raf) cancelAnimationFrame(raf);
       offTheme();
-      observer.disconnect();
-      orbit.dispose();
-      disposeGroup(root);
-      renderer.dispose();
-      style.remove();
-      side.replaceChildren();
-      badge.remove();
-      actions.remove();
-      legend.remove();
-      canvas.remove();
+      view.dispose();
     },
-    capture,
+    capture: () => view.capture(2),
   };
 }
 
@@ -405,7 +334,7 @@ function cellLines(edges, dark) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   const material = new THREE.LineBasicMaterial({
-    color: cssVar('--cell') || (dark ? '#d7e3ed' : '#141a21'),
+    color: cssVar('--cell'),
     transparent: true,
     opacity: dark ? 0.72 : 0.58,
   });
@@ -413,7 +342,7 @@ function cellLines(edges, dark) {
 }
 
 function ground(z, dark) {
-  const color = cssVar('--line-strong') || cssVar('--muted') || '#141a21';
+  const color = cssVar('--line-strong');
   const grid = new THREE.GridHelper(7.2, 18, color, color);
   grid.rotation.x = Math.PI / 2;
   grid.position.z = z;
@@ -583,28 +512,3 @@ function planeGroup(points, color, dark) {
   group.add(line);
   return group;
 }
-
-function disposeGroup(group) {
-  const geometries = new Set();
-  const materials = new Set();
-  group.traverse((object) => {
-    if (object.geometry) geometries.add(object.geometry);
-    const mats = Array.isArray(object.material) ? object.material : [object.material].filter(Boolean);
-    for (const material of mats) materials.add(material);
-  });
-  for (const geometry of geometries) geometry.dispose?.();
-  for (const material of materials) {
-    material.map?.dispose?.();
-    material.dispose?.();
-  }
-  group.clear();
-}
-
-const LAT_CSS = `
-.lat-swatch { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
-.lat-swatch-lattice { background: linear-gradient(135deg, var(--lattice) 0 50%, var(--center) 50% 100%); }
-.lat-swatch-octa { background: var(--octa); }
-.lat-swatch-tetra { background: var(--tetra); }
-.lat-swatch-plane { border-radius: 2px; background: var(--pack-plane); }
-.lat-swatch-dir { width: 15px; height: 4px; border-radius: 2px; background: var(--pack-dir); }
-`;

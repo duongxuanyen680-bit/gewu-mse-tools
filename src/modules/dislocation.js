@@ -6,8 +6,10 @@ import {
   positiveIndices, prepare, prepareFromSlipPlane, slipStateFromLine, unitCellGeometry,
 } from '../core/dislocation.js';
 import { cross, dot, len, mul, norm } from '../core/geom.js';
-import { createView, lineGeom } from '../scene.js';
-import { explainIndexError, normalizeIndexText, showBars, stageTools, tool } from '../ui.js';
+import { mixColor } from '../core/color.js';
+import { createView, disposeTree, lineGeom } from '../scene.js';
+import { explainIndexError, normalizeIndexText, showBars } from '../notation.js';
+import { stageTools, tool } from '../ui.js';
 import { cssVar, onTheme, themeNow } from '../theme.js';
 
 export function showDislocationText(text) {
@@ -28,29 +30,13 @@ const COMMON_PLANES = [
   [1, 1, 1],
 ];
 
-function mixColor(hex, bg, strength) {
-  const parse = (value) => {
-    const s = String(value || '').trim();
-    if (s.startsWith('#') && s.length >= 7) {
-      return [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
-    }
-    const rgb = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(s);
-    if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
-    return [20, 26, 33];
-  };
-  const from = parse(bg);
-  const to = parse(hex);
-  const bytes = from.map((value, index) => Math.round(value + (to[index] - value) * strength));
-  return `#${bytes.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
-}
-
 function inkOf() {
   const dark = themeNow() === 'dark';
-  const stage = cssVar('--stage') || (dark ? '#0d1016' : '#fbfcfd');
-  const a = cssVar('--plane') || '#0e7466';
-  const b = cssVar('--direction') || '#b8532c';
-  const jog = cssVar('--jog') || '#7c5ac5';
-  const kink = cssVar('--kink') || '#a8790f';
+  const stage = cssVar('--stage');
+  const a = cssVar('--plane');
+  const b = cssVar('--direction');
+  const jog = cssVar('--jog');
+  const kink = cssVar('--kink');
   // 坐标轴另用红绿蓝，不借两条位错线的青、橙，免得轴和线认混。
   const axes = dark
     ? { x: '#e07a7a', y: '#62bd82', z: '#6fa0eb' }
@@ -182,6 +168,46 @@ function writeVectorInputs(side, key, line) {
   set('n', line.n);
 }
 
+// 侧栏骨架，两条位错的输入框按初始设定填好。模板里的缩进原样保留。
+function sidebarHtml(state) {
+  return `
+    <h2>位错交割</h2>
+    <section>
+      <div class="sec-title">交割情形</div>
+      <div class="seg" id="presets"></div>
+    </section>
+    <section class="readout" aria-live="polite">
+      <div class="stat" id="stats"></div>
+      <p class="hint" id="axes"></p>
+    </section>
+    <section>
+      <div class="field-head">
+        <label class="sec-title" for="prog">进度与运动位错</label>
+        <output id="prog-out">100%</output>
+      </div>
+      <div class="seg small cols-2" id="mover" role="group" aria-label="选择运动切过的位错">
+        <button type="button" data-move="a" aria-pressed="true">XY 运动</button>
+        <button type="button" data-move="b" aria-pressed="false">AB 运动</button>
+      </div>
+      <div class="w-pair play-pair">
+        <button type="button" class="choice" id="play" aria-pressed="false">播放</button>
+        <input id="prog" type="range" min="0" max="1" step="0.001" value="1" />
+      </div>
+    </section>
+    <p class="prose" id="blurb"></p>
+    <section>
+      <div class="sec-title">自己设定两条位错</div>
+      <div class="seg small cols-2" id="custom-mode" role="group" aria-label="位错设定方式">
+        <button type="button" data-mode="slip" aria-pressed="true">按滑移面 + b</button>
+        <button type="button" data-mode="line" aria-pressed="false">按位错线 ξ + b</button>
+      </div>
+      <p class="hint" id="custom-hint">输入滑移面 (hkl) 与面内柏氏矢量 [uvw]，自动推导位错线 ξ。翻转 ξ 正负向不改变扭折或割阶类型。</p>
+      <p class="error" id="err" role="alert"></p>
+      <div id="cards" class="vec-cards">${fields(state.a, 'a')}${fields(state.b, 'b')}</div>
+    </section>
+  `;
+}
+
 export async function mount(stage, side) {
   const view = createView(stage, {
     target: [0, 0, 0.15],
@@ -219,42 +245,7 @@ export async function mount(stage, side) {
     },
   };
 
-  side.innerHTML = `
-    <h2>位错交割</h2>
-    <section>
-      <div class="sec-title">交割情形</div>
-      <div class="seg" id="presets"></div>
-    </section>
-    <section class="readout" aria-live="polite">
-      <div class="stat" id="stats"></div>
-      <p class="hint" id="axes"></p>
-    </section>
-    <section>
-      <div class="field-head">
-        <label class="sec-title" for="prog">进度与运动位错</label>
-        <output id="prog-out">100%</output>
-      </div>
-      <div class="seg small cols-2" id="mover" role="group" aria-label="选择运动切过的位错">
-        <button type="button" data-move="a" aria-pressed="true">XY 运动</button>
-        <button type="button" data-move="b" aria-pressed="false">AB 运动</button>
-      </div>
-      <div class="w-pair play-pair">
-        <button type="button" class="choice" id="play" aria-pressed="false">播放</button>
-        <input id="prog" type="range" min="0" max="1" step="0.001" value="1" />
-      </div>
-    </section>
-    <p class="prose" id="blurb"></p>
-    <section>
-      <div class="sec-title">自己设定两条位错</div>
-      <div class="seg small cols-2" id="custom-mode" role="group" aria-label="位错设定方式">
-        <button type="button" data-mode="slip" aria-pressed="true">按滑移面 + b</button>
-        <button type="button" data-mode="line" aria-pressed="false">按位错线 ξ + b</button>
-      </div>
-      <p class="hint" id="custom-hint">输入滑移面 (hkl) 与面内柏氏矢量 [uvw]，自动推导位错线 ξ。翻转 ξ 正负向不改变扭折或割阶类型。</p>
-      <p class="error" id="err" role="alert"></p>
-      <div id="cards" class="vec-cards">${fields(state.a, 'a')}${fields(state.b, 'b')}</div>
-    </section>
-  `;
+  side.innerHTML = sidebarHtml(state);
   const badge = document.createElement('div');
   badge.className = 'plate';
   badge.innerHTML = '<strong>位错交割</strong><span id="disl-plate-meta"></span>';
@@ -422,21 +413,10 @@ export async function mount(stage, side) {
   function clearRoot() {
     if (!root) return;
     view.scene.remove(root);
-    const dumped = new Set();
-    root.traverse((obj) => {
-      if (obj.geometry && obj.geometry !== shaft && obj.geometry !== head && obj.geometry !== dotSphere) {
-        obj.geometry.dispose();
-      }
-      const mats = obj.material ? [].concat(obj.material) : [];
-      for (const mat of mats) {
-        if (dumped.has(mat)) continue;
-        dumped.add(mat);
-        if (mat.map) mat.map.dispose();
-        mat.dispose?.();
-      }
-    });
+    disposeTree(root, [shaft, head, dotSphere]);
     root = null;
   }
+
 
   function depthScale(point, boost = false) {
     if (!boost) return 1;
@@ -585,7 +565,7 @@ export async function mount(stage, side) {
 
   function drawUnitCell(colors, raise) {
     const cell = unitCellGeometry(CELL_HALF);
-    const cellRaw = cssVar('--cell') || (themeNow() === 'dark' ? '#d7e3ed' : '#141a21');
+    const cellRaw = cssVar('--cell');
     const wireColor = mixColor(cellRaw, colors.stage, themeNow() === 'dark' ? 0.36 : 0.32);
     for (const [p, q] of cell.edges) {
       addLine([p, q], wireColor, 1);
@@ -719,7 +699,7 @@ export async function mount(stage, side) {
     const mid = points[1].map((value, index) => (value + points[2][index]) / 2);
     let prefer = cross(norm(step), norm(line.xi));
     if (len(prefer) < 1e-6) prefer = cross(norm(step), norm(line.n));
-    const stepColor = info.kind === '割阶' ? (cssVar('--jog') || color) : info.kind === '扭折' ? (cssVar('--kink') || color) : color;
+    const stepColor = info.kind === '割阶' ? cssVar('--jog') : info.kind === '扭折' ? cssVar('--kink') : color;
     queueTag(info.kind, mid, norm(prefer), stepColor, `step-${key}`);
   }
 
@@ -811,7 +791,7 @@ export async function mount(stage, side) {
   function placeAcross(frames) {
     const size = canvasSize();
     return placeTagsAcross(frames, {
-      strategy: window.__labelStrategy || 'fan',
+      strategy: 'fan',
       gap: 5,
       bounds: { width: size.width, height: size.height, margin: 6 },
     });
@@ -851,12 +831,6 @@ export async function mount(stage, side) {
       z: t.z,
       boost: t.boost,
     }));
-    window.__dislocationLabels = {
-      labels: labels.map(({ id, text, x, y, w, h }, index) => ({
-        id, key: tags[index].key, text, x, y, w, h, ax: tags[index].x, ay: tags[index].y,
-      })),
-      segments,
-    };
     for (const item of labels) tag(item.text, unproject(item.x, item.y, item.z), item.color, item.boost);
   }
 
@@ -1248,14 +1222,10 @@ export async function mount(stage, side) {
       stop();
       off();
       clearRoot();
-      badge.remove();
-      legend.remove();
-      tools.remove();
       shaft.dispose();
       head.dispose();
       dotSphere.dispose();
       view.dispose();
-      side.replaceChildren();
     },
     capture() { return view.capture(2); },
   };

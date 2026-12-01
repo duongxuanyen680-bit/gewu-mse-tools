@@ -32,9 +32,11 @@ const MODULE_LIMIT = {
   structures: 0.003,
   lattice: 0.003,
   dislocation: 0.003,
+  // 奥氏体转变是 SVG，跟铁碳一样按 0.001。
+  ttt: 0.001,
 };
 const BLANK_FLOOR = 0.008;
-const MODULES = ['crystal', 'stereo', 'fe-c', 'structures', 'lattice', 'dislocation', 'ternary', 'shell'];
+const MODULES = ['crystal', 'stereo', 'fe-c', 'structures', 'lattice', 'dislocation', 'ternary', 'ttt', 'shell'];
 
 const HELP = `npm run verify
   比较 qa/verify-baseline/，不写基准。
@@ -496,6 +498,11 @@ const SHOTS = [
   { id: 'fec-cool-start', module: 'fe-c', hash: 'fe-c', theme: 'light', surface: 'svg', title: '铁碳相图', controls: ['#slider'], drive: (page) => clickFec(page, 0.4, 1500, true) },
   { id: 'fec-cool-mid', module: 'fe-c', hash: 'fe-c', theme: 'light', surface: 'svg', title: '铁碳相图', controls: ['#slider'], drive: (page) => clickFec(page, 0.4, 760, true) },
   { id: 'fec-cool-end', module: 'fe-c', hash: 'fe-c', theme: 'light', surface: 'svg', title: '铁碳相图', controls: ['#slider'], drive: (page) => clickFec(page, 0.4, 600, true) },
+
+  { id: 'ttt-light', module: 'ttt', hash: 'ttt', theme: 'light', surface: 'svg', title: '奥氏体转变', controls: ['#hold-t'] },
+  { id: 'ttt-dark', module: 'ttt', hash: 'ttt', theme: 'dark', surface: 'svg', title: '奥氏体转变', controls: ['#hold-t'] },
+  { id: 'ttt-anneal', module: 'ttt', hash: 'ttt', theme: 'light', surface: 'svg', title: '奥氏体转变', controls: ['#hold-t'], drive: (page) => page.click('#ttt-presets button[data-t="680"]') },
+  { id: 'ttt-cct', module: 'ttt', hash: 'ttt', theme: 'light', surface: 'svg', title: '奥氏体转变', controls: ['#hold-t'], drive: (page) => page.click('#mode button[data-mode="cct"]') },
 
   { id: 'structures-light', module: 'structures', hash: 'structures', theme: 'light', surface: 'webgl', title: '典型结构', controls: ['#radius'] },
   { id: 'structures-dark', module: 'structures', hash: 'structures', theme: 'dark', surface: 'webgl', title: '典型结构', controls: ['#radius'] },

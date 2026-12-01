@@ -22,8 +22,9 @@ import {
   upperEnd,
   zonesUpTo,
 } from '../core/stereo.js';
-import { createView, narrowScreen } from '../scene.js';
-import { explainIndexError, normalizeIndexText, showBars, stageTools, tool } from '../ui.js';
+import { createView, disposeTree, narrowScreen } from '../scene.js';
+import { explainIndexError, normalizeIndexText, showBars } from '../notation.js';
+import { stageTools, tool } from '../ui.js';
 import { onTheme, themeNow } from '../theme.js';
 
 const HOME = norm(CAMERA_HOME);
@@ -296,24 +297,6 @@ function makeSprite(text, color, stroke, selected, requestedHeight = null) {
   return sprite;
 }
 
-function clearGroup(group) {
-  const geometries = new Set();
-  const materials = new Set();
-  const textures = new Set();
-  group.traverse((object) => {
-    if (object.geometry) geometries.add(object.geometry);
-    const list = object.material ? [].concat(object.material) : [];
-    for (const material of list) {
-      materials.add(material);
-      if (material.map) textures.add(material.map);
-    }
-  });
-  group.clear();
-  for (const texture of textures) texture.dispose();
-  for (const material of materials) material.dispose();
-  for (const geometry of geometries) geometry.dispose();
-}
-
 function spherePosition(record) {
   return new THREE.Vector3(...poleShellPoint(record.hkl));
 }
@@ -389,71 +372,8 @@ function planeQuaternion(record) {
   return new THREE.Quaternion().setFromAxisAngle(Z, Math.atan2(record.y, record.x));
 }
 
-export async function mount(stage, side) {
-  const aspect0 = (stage.clientWidth || 960) / Math.max(stage.clientHeight || 640, 1);
-  const dist0 = fittedDistance(aspect0);
-  const view = createView(stage, {
-    target: [0, 0, 0],
-    position: HOME.map((v) => v * dist0),
-    label: '立方晶系 (001) 极射投影参考球',
-  });
-  view.camera.fov = 36;
-  view.camera.near = 0.05;
-  view.camera.far = 100;
-  view.camera.updateProjectionMatrix();
-  view.controls.enablePan = false;
-  view.controls.rotateSpeed = 0.62;
-  view.controls.zoomSpeed = 0.78;
-  view.controls.dampingFactor = 0.075;
-  view.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-
-  for (const child of [...view.scene.children]) {
-    if (child.isLight) view.scene.remove(child);
-  }
-  view.scene.add(new THREE.HemisphereLight(0xffffff, 0x415064, 1.55));
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.85);
-  keyLight.position.set(5, -6, 8);
-  const fillLight = new THREE.DirectionalLight(0x9debd9, 0.72);
-  fillLight.position.set(-5, 4, 3);
-  view.scene.add(keyLight, fillLight);
-
-  const sphereRoot = new THREE.Group();
-  const planeRoot = new THREE.Group();
-  const planeCurveRoot = new THREE.Group();
-  const planePoleRoot = new THREE.Group();
-  const planeLabelRoot = new THREE.Group();
-  const zoneRoot = new THREE.Group();
-  const poleRoot = new THREE.Group();
-  const labelRoot = new THREE.Group();
-  const selectionRoot = new THREE.Group();
-  const crystalRoot = new THREE.Group();
-  const normalRoot = new THREE.Group();
-  const measureRoot = new THREE.Group();
-  const guideRoot = new THREE.Group();
-  const slipRoot = new THREE.Group();
-  const roots = [sphereRoot, planeRoot, planeCurveRoot, planePoleRoot, planeLabelRoot, zoneRoot, poleRoot, labelRoot, selectionRoot, crystalRoot, normalRoot, measureRoot, guideRoot, slipRoot];
-  view.scene.add(...roots);
-  let activeLabels = [];
-
-  const state = {
-    // 默认稀疏：常用档在 3D 下球面和投影各标一遍，约 60 个标签互相压。
-    limit: 3,
-    selected: [1, 1, 1],
-    show: { poles: true, labels: true, zones: true, plane: true, guide: true },
-    pointer: null,
-    step: 4,
-    mode: 'view',
-    pair: [[1, 0, 0], [1, 1, 1]],
-    force: [-1, 2, 3],
-    flat: false,
-    slipStep: 4,
-  };
-  let gesture = { selected: [1, 1, 1], snapshot: null, resetCamera: false, down: false };
-  let settleTimer = 0;
-  let frameRequest = 0;
-  let lastPointerUp = 0;
-
-  side.innerHTML = `
+// 侧栏的静态骨架。读数、列表由各 build/apply 函数按状态填。模板里的缩进原样保留。
+const SIDEBAR_HTML = `
     <h2>极射投影</h2>
     <section>
       <div class="sec-title">点选方式</div>
@@ -506,6 +426,60 @@ export async function mount(stage, side) {
       ${READING}
     </section>
   `;
+
+export async function mount(stage, side) {
+  const aspect0 = (stage.clientWidth || 960) / Math.max(stage.clientHeight || 640, 1);
+  const dist0 = fittedDistance(aspect0);
+  const view = createView(stage, {
+    target: [0, 0, 0],
+    position: HOME.map((v) => v * dist0),
+    label: '立方晶系 (001) 极射投影参考球',
+    fov: 36,
+    near: 0.05,
+    far: 100,
+    background: '--sphere',
+    exposure: { light: 1.04, dark: 1.16 },
+    controls: { enablePan: false, rotateSpeed: 0.62, zoomSpeed: 0.78, dampingFactor: 0.075 },
+    lights: stereoLights(),
+  });
+
+  const sphereRoot = new THREE.Group();
+  const planeRoot = new THREE.Group();
+  const planeCurveRoot = new THREE.Group();
+  const planePoleRoot = new THREE.Group();
+  const planeLabelRoot = new THREE.Group();
+  const zoneRoot = new THREE.Group();
+  const poleRoot = new THREE.Group();
+  const labelRoot = new THREE.Group();
+  const selectionRoot = new THREE.Group();
+  const crystalRoot = new THREE.Group();
+  const normalRoot = new THREE.Group();
+  const measureRoot = new THREE.Group();
+  const guideRoot = new THREE.Group();
+  const slipRoot = new THREE.Group();
+  const roots = [sphereRoot, planeRoot, planeCurveRoot, planePoleRoot, planeLabelRoot, zoneRoot, poleRoot, labelRoot, selectionRoot, crystalRoot, normalRoot, measureRoot, guideRoot, slipRoot];
+  view.scene.add(...roots);
+  let activeLabels = [];
+
+  const state = {
+    // 默认稀疏：常用档在 3D 下球面和投影各标一遍，约 60 个标签互相压。
+    limit: 3,
+    selected: [1, 1, 1],
+    show: { poles: true, labels: true, zones: true, plane: true, guide: true },
+    pointer: null,
+    step: 4,
+    mode: 'view',
+    pair: [[1, 0, 0], [1, 1, 1]],
+    force: [-1, 2, 3],
+    flat: false,
+    slipStep: 4,
+  };
+  let gesture = { selected: [1, 1, 1], snapshot: null, resetCamera: false, down: false };
+  let settleTimer = 0;
+  let frameRequest = 0;
+  let lastPointerUp = 0;
+
+  side.innerHTML = SIDEBAR_HTML;
   const density = side.querySelector('#density');
   for (const row of DENSITY) {
     const button = document.createElement('button');
@@ -1343,8 +1317,7 @@ export async function mount(stage, side) {
   function rebuild() {
     if (!alive) return;
     const colors = palette();
-    view.renderer.toneMappingExposure = themeNow() === 'dark' ? 1.16 : 1.04;
-    for (const group of roots) clearGroup(group);
+    for (const group of roots) disposeTree(group);
     const preset = DENSITY.find((row) => row.limit === state.limit);
     const records = polesUpTo(state.limit);
     if (!records.some((record) => keyOf(record.hkl) === keyOf(state.selected))) state.selected = [1, 1, 1];
@@ -1625,15 +1598,20 @@ export async function mount(stage, side) {
       off();
       side.removeEventListener('change', onSideChange);
       observer.disconnect();
-      for (const group of roots) clearGroup(group);
+      for (const group of roots) disposeTree(group);
       view.dispose();
-      badge.remove();
-      legend.remove();
-      tools.remove();
-      side.replaceChildren();
     },
     capture() {
       return view.capture(2);
     },
   };
+}
+
+function stereoLights() {
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x415064, 1.55);
+  const key = new THREE.DirectionalLight(0xffffff, 1.85);
+  key.position.set(5, -6, 8);
+  const fill = new THREE.DirectionalLight(0x9debd9, 0.72);
+  fill.position.set(-5, 4, 3);
+  return [hemi, key, fill];
 }

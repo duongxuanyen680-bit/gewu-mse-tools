@@ -1,37 +1,33 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   INSOL_DEFAULT,
   LIM_DEFAULT,
   coolStages,
   featureMarks,
   getModelTempBounds,
-  getModelTemps,
   horizontal,
   isDefaultTemps,
   modelById,
+  modelTemps,
   phaseVolumes,
   polygonArea,
   regionAt,
-  resetModelTemps,
-  setModelTemps,
   verticalSection,
+  withTemps,
 } from './ternary.js';
 import { ISO_MELT_DEFAULT } from './ternary-iso.js';
 
-afterEach(() => {
-  resetModelTemps('insoluble');
-  resetModelTemps('limited');
-  resetModelTemps('isomorph');
-});
+// 模型是不可变的值：withTemps 返回新模型，modelById 永远是默认的那个。
+const tempsOf = (id) => modelTemps(modelById(id));
 
 describe('三元相图自定义熔点与共晶温度参数接口', () => {
   it('默认参数状态与安全边界', () => {
-    expect(isDefaultTemps('insoluble')).toBe(true);
-    expect(isDefaultTemps('limited')).toBe(true);
-    expect(isDefaultTemps('isomorph')).toBe(true);
-    expect(getModelTemps('insoluble')).toEqual(INSOL_DEFAULT);
-    expect(getModelTemps('limited')).toEqual(LIM_DEFAULT);
-    expect(getModelTemps('isomorph')).toEqual(ISO_MELT_DEFAULT);
+    expect(isDefaultTemps(modelById('insoluble'))).toBe(true);
+    expect(isDefaultTemps(modelById('limited'))).toBe(true);
+    expect(isDefaultTemps(modelById('isomorph'))).toBe(true);
+    expect(tempsOf('insoluble')).toEqual(INSOL_DEFAULT);
+    expect(tempsOf('limited')).toEqual(LIM_DEFAULT);
+    expect(tempsOf('isomorph')).toEqual(ISO_MELT_DEFAULT);
 
     for (const id of ['insoluble', 'limited']) {
       expect(getModelTempBounds(id)).toEqual({ A: [0.72, 0.98], B: [0.72, 0.98], C: [0.72, 0.98] });
@@ -40,22 +36,22 @@ describe('三元相图自定义熔点与共晶温度参数接口', () => {
 
   it('共晶点由组元熔点推出：只认 TA/TB/TC，E 与 e 跟着液相线走', () => {
     // 共晶温度不能单独设定，传进来也不起作用。
-    const ignored = setModelTemps('limited', { ab: 0.7, te: 0.1 }, 'ab');
-    expect(ignored).toEqual(LIM_DEFAULT);
-    expect(isDefaultTemps('limited')).toBe(true);
+    const ignored = withTemps(modelById('limited'), { ab: 0.7, te: 0.1 }, 'ab');
+    expect(modelTemps(ignored)).toEqual(LIM_DEFAULT);
+    expect(isDefaultTemps(ignored)).toBe(true);
 
     // 熔点低于 0.72 夹到 0.72。
-    expect(setModelTemps('limited', { A: 0.4 }, 'A').A).toBe(0.72);
+    expect(modelTemps(withTemps(modelById('limited'), { A: 0.4 }, 'A')).A).toBe(0.72);
 
     for (const id of ['insoluble', 'limited']) {
-      resetModelTemps(id);
       const model = modelById(id);
       const E0 = featureMarks(model).points.find((p) => p.text === 'E').w;
-      const base = getModelTemps(id);
+      const base = modelTemps(model);
 
       // 降低 TA：A 的初晶区缩小，E、e₁、e₃ 移向 A 角，TE 和 e₁、e₃ 降低；不含 A 的 e₂ 不动。
-      const low = setModelTemps(id, { A: 0.8 }, 'A');
-      const lowPts = featureMarks(model).points;
+      const lowModel = withTemps(model, { A: 0.8 }, 'A');
+      const low = modelTemps(lowModel);
+      const lowPts = featureMarks(lowModel).points;
       const lowE = lowPts.find((p) => p.text === 'E').w;
       expect(lowE[0]).toBeGreaterThan(E0[0]);
       expect(low.te).toBeLessThan(base.te);
@@ -66,9 +62,9 @@ describe('三元相图自定义熔点与共晶温度参数接口', () => {
       expect(lowE.reduce((a, b) => a + b)).toBeCloseTo(1, 12);
 
       // 升高 TA：E 远离 A 角，TE 升高。
-      resetModelTemps(id);
-      const high = setModelTemps(id, { A: 0.98 }, 'A');
-      expect(featureMarks(model).points.find((p) => p.text === 'E').w[0]).toBeLessThan(E0[0]);
+      const highModel = withTemps(model, { A: 0.98 }, 'A');
+      const high = modelTemps(highModel);
+      expect(featureMarks(highModel).points.find((p) => p.text === 'E').w[0]).toBeLessThan(E0[0]);
       expect(high.te).toBeGreaterThan(base.te);
     }
   });
@@ -86,9 +82,9 @@ describe('三元相图自定义熔点与共晶温度参数接口', () => {
     };
     const levels = [0.72, 0.8, 0.88, 0.98];
     for (const id of ['insoluble', 'limited']) {
-      const model = modelById(id);
       for (const A of levels) for (const B of levels) for (const C of levels) {
-        const t = setModelTemps(id, { A, B, C }, null);
+        const model = withTemps(modelById(id), { A, B, C }, null);
+        const t = modelTemps(model);
         const tag = `${id} ${A}/${B}/${C}`;
         expect(t.te, tag).toBeGreaterThanOrEqual(0.08);
         for (const [k, u, v] of [['ab', 'A', 'B'], ['bc', 'B', 'C'], ['ca', 'C', 'A']]) {
@@ -108,8 +104,8 @@ describe('三元相图自定义熔点与共晶温度参数接口', () => {
   });
 
   it('修改温度后四视图核心输出同步更新', () => {
-    const model = modelById('limited');
-    const custom = setModelTemps('limited', { A: 0.85 }, null);
+    const model = withTemps(modelById('limited'), { A: 0.85 }, null);
+    const custom = modelTemps(model);
     const te = custom.te;
     expect(custom.A).toBe(0.85);
     expect(te).toBeLessThan(LIM_DEFAULT.te);
@@ -146,21 +142,20 @@ describe('三元相图自定义熔点与共晶温度参数接口', () => {
       }
     }
 
-    // 恢复默认后完全还原
-    resetModelTemps('limited');
-    expect(isDefaultTemps('limited')).toBe(true);
-    expect(model.te).toBe(LIM_DEFAULT.te);
-    expect(model.buttons).toEqual([0.74, 0.58, 0.47, 0.37, 0.32, 0.2]);
+    // 默认模型没被改动；恢复默认就是重新取 modelById。
+    const original = modelById('limited');
+    expect(isDefaultTemps(original)).toBe(true);
+    expect(original.te).toBe(LIM_DEFAULT.te);
+    expect(original.buttons).toEqual([0.74, 0.58, 0.47, 0.37, 0.32, 0.2]);
   });
 
   it('改温度后 summary 随新温度更新，且二元共晶温度按从高到低排序', () => {
     const insol = modelById('insoluble');
     expect(insol.summary).toContain('0.28');
-    const insolTe = setModelTemps('insoluble', { A: 0.72 }, 'A').te;
-    expect(insol.summary).toContain(insolTe.toFixed(2));
-    expect(insol.summary).not.toContain('0.28');
-    resetModelTemps('insoluble');
-    expect(insol.summary).toContain('0.28');
+    const insolCool = withTemps(insol, { A: 0.72 }, 'A');
+    expect(insolCool.summary).toContain(modelTemps(insolCool).te.toFixed(2));
+    expect(insolCool.summary).not.toContain('0.28');
+    expect(modelById('insoluble').summary).toContain('0.28');
 
     const lim = modelById('limited');
     expect(lim.summary).toContain('低温三个角保留单相固溶体');
@@ -169,17 +164,29 @@ describe('三元相图自定义熔点与共晶温度参数接口', () => {
     expect(lim.summary).toContain('TE = 0.32');
 
     // 降低 TA 后 e₁、e₃ 下降，顺序重排，仍按从高到低列出。
-    const cur = setModelTemps('limited', { A: 0.72 }, 'A');
-    expect(lim.summary).not.toContain('0.66');
-    expect(lim.summary).toContain(`TE = ${cur.te.toFixed(2)}`);
-    const matches = [...lim.summary.matchAll(/(e[₁₂₃]) \((\d+\.\d{2})\)/g)];
+    const limCool = withTemps(lim, { A: 0.72 }, 'A');
+    const cur = modelTemps(limCool);
+    expect(limCool.summary).not.toContain('0.66');
+    expect(limCool.summary).toContain(`TE = ${cur.te.toFixed(2)}`);
+    const matches = [...limCool.summary.matchAll(/(e[₁₂₃]) \((\d+\.\d{2})\)/g)];
     expect(matches.map((m) => m[1]).sort()).toEqual(['e₁', 'e₂', 'e₃']);
     const shown = matches.map((m) => Number(m[2]));
     expect(shown).toEqual([...shown].sort((x, y) => y - x));
     expect(shown).toEqual([cur.ab, cur.bc, cur.ca].map((v) => Number(v.toFixed(2))).sort((x, y) => y - x));
 
-    resetModelTemps('limited');
-    expect(lim.summary).toContain('e₃ (0.66)、e₁ (0.52)、e₂ (0.42)');
+    expect(modelById('limited').summary).toContain('e₃ (0.66)、e₁ (0.52)、e₂ (0.42)');
     expect(lim.summary).toContain('TE = 0.32');
+  });
+
+  it('调温度不改动原模型：默认模型、它的规格和缓存键都不变', () => {
+    for (const id of ['insoluble', 'limited', 'isomorph']) {
+      const model = modelById(id);
+      const before = JSON.stringify(model);
+      const changed = withTemps(model, { A: 0.8 }, 'A');
+      expect(changed).not.toBe(model);
+      expect(changed.key).not.toBe(model.key);
+      expect(JSON.stringify(modelById(id))).toBe(before);
+      expect(Object.isFrozen(modelById(id))).toBe(true);
+    }
   });
 });

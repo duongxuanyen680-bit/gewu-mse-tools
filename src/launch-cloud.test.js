@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
-import { MODULES } from './main.js';
+import { MODULES } from './registry.js';
 import { POINTS, BOUNDARIES, compositionAt } from './core/fec.js';
 import { COUNT, FEC_POINTS, fecCurveAt, shape, cloud } from './launch-cloud.js';
 import { launchView } from './launch.js';

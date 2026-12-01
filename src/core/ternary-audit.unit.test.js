@@ -15,7 +15,7 @@ const center = [1 / 3, 1 / 3, 1 / 3];
 const model = (extra = {}) => ({ id: 'fixture', name: 'fixture', te: null, regions: [], lines: [], ...extra });
 const opts = (api, extra = {}) => ({
   temperatures: [0.5],
-  api: { temperatureSpec: () => null, featureMarks: () => ({ points: [] }), ...api },
+  api: { featureMarks: () => ({ points: [] }), ...api },
   ...extra,
 });
 const codes = (issues) => issues.map((item) => item.code);

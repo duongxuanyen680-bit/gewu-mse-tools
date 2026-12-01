@@ -2,17 +2,12 @@ import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { CHROME, chromeArgs } from './shell-lib.mjs';
+import { MODULES } from '../src/registry.js';
 
 const only = process.argv.slice(2);
-const shots = [
-  { hash: 'crystal', file: 'crystal.png' },
-  { hash: 'stereo', file: 'stereo.png' },
-  { hash: 'fe-c', file: 'fec.png' },
-  { hash: 'structures', file: 'structures.png' },
-  { hash: 'lattice', file: 'lattice.png' },
-  { hash: 'dislocation', file: 'dislocation.png' },
-  { hash: 'ternary', file: 'ternary.png' },
-].filter((s) => only.length === 0 || only.includes(s.hash) || only.includes(s.file.replace('.png', '')));
+// 每个教学模块一张。文件名去掉连字符：fe-c → fec.png。
+const shots = MODULES.map(({ hash }) => ({ hash, file: `${hash.replace('-', '')}.png` })).filter((s) => only.length === 0 || only.includes(s.hash) || only.includes(s.file.replace('.png', '')));
 
 const outDir = path.resolve('qa');
 await mkdir(outDir, { recursive: true });
@@ -25,9 +20,9 @@ await server.listen();
 const base = 'http://127.0.0.1:5199/';
 
 const browser = await chromium.launch({
-  executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
+  executablePath: CHROME,
   headless: true,
-  args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  args: chromeArgs(),
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const problems = [];

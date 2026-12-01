@@ -1,0 +1,22 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # 分层、未定义标识符、无用导入。
+      - run: npm run lint
+      # 单元测试和架构约束。fec 接缝测试用 runner 自带的 /usr/bin/google-chrome。
+      - run: npm test -s -- --reporter=dot
+      - run: npx vite build --logLevel error
+      # 截图对照不在这里跑：基准图按维护者本机的字体拍，换机器文字处必然不符。

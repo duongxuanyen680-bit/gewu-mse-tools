@@ -9,7 +9,6 @@ import {
   directionFacts,
   directionGuides,
   fracInCell,
-  dir3to4,
   dir4to3,
   formatIndexPart,
   formatIntercept,
@@ -27,8 +26,9 @@ import {
   trainingPool,
 } from '../core/crystal.js';
 import { gcdAll } from '../core/geom.js';
-import { createView, lineGeom, meshArrow } from '../scene.js';
-import { explainIndexError, normalizeIndexText, showBars, stageTools, tool } from '../ui.js';
+import { createView, disposeTree, lineGeom, meshArrow } from '../scene.js';
+import { explainIndexError, normalizeIndexText, showBars } from '../notation.js';
+import { stageTools, tool } from '../ui.js';
 import { cssVar, onTheme, themeNow } from '../theme.js';
 
 const POSES = {
@@ -101,13 +101,13 @@ export function frameAxes(cell) {
   const hex = cell.kind === 'hex';
   const [a1, a2, c] = cell.basis;
   const axes = [
-    { name: hex ? 'a₁' : 'x', vector: a1, tint: ['--pack-dir', '#6aa9e9', '#2f70b7'], nudge: [0.02, -0.01, -0.042] },
-    { name: hex ? 'a₂' : 'y', vector: a2, tint: ['--plane', '#5fc6b4', '#0e7466'], nudge: [-0.01, 0.03, -0.04] },
-    { name: hex ? 'c' : 'z', vector: c, tint: ['--muted', '#8a94a3', '#56606d'], nudge: [-0.07, 0.008, 0.02], up: true },
+    { name: hex ? 'a₁' : 'x', vector: a1, tint: '--pack-dir', nudge: [0.02, -0.01, -0.042] },
+    { name: hex ? 'a₂' : 'y', vector: a2, tint: '--plane', nudge: [-0.01, 0.03, -0.04] },
+    { name: hex ? 'c' : 'z', vector: c, tint: '--muted', nudge: [-0.07, 0.008, 0.02], up: true },
   ];
   // 六方补画 a₃ = −(a₁ + a₂)，四指数里的 i 就是它上面的截距。
   if (hex) {
-    axes.push({ name: 'a₃', vector: a1.map((v, i) => -(v + a2[i])), tint: ['--tetra', '#ac88f4', '#7c5ac5'], nudge: [0.02, 0.02, -0.042] });
+    axes.push({ name: 'a₃', vector: a1.map((v, i) => -(v + a2[i])), tint: '--tetra', nudge: [0.02, 0.02, -0.042] });
   }
   return axes;
 }
@@ -251,46 +251,8 @@ function tag(text, color, scale) {
   return sprite;
 }
 
-export async function mount(stage, side) {
-  const view = createView(stage, {
-    target: [0, 0, 0],
-    position: [2.45, 3.05, 1.9],
-    projection: 'ortho',
-    orthoSize: 3.25,
-    zoom: 1.38,
-    label: '晶面与晶向三维晶胞模型',
-  });
-  view.controls.enablePan = false;
-  view.controls.rotateSpeed = 0.72;
-  view.controls.zoomSpeed = 0.85;
-  for (const child of view.scene.children) {
-    if (child.isLight) child.visible = false;
-  }
-  const hemi = new THREE.HemisphereLight(0xffffff, 0xb7c3ca, 1.55);
-  const key = new THREE.DirectionalLight(0xffffff, 2.1);
-  key.position.set(3, 4, 5);
-  const fill = new THREE.DirectionalLight(0xd8f2ed, 0.8);
-  fill.position.set(-4, -2, 3);
-  view.scene.add(hemi, key, fill);
-
-  const dotGeom = new THREE.SphereGeometry(1, 18, 12);
-  let root = null;
-  const state = {
-    workflow: 'draw',
-    kind: 'plane',
-    system: 'cubic',
-    auto: true,
-    pose: 'ref',
-    correct: 0,
-    total: 0,
-    streak: 0,
-    number: 0,
-    secret: null,
-    revealed: false,
-    recent: [],
-  };
-
-  side.innerHTML = `
+// 侧栏的静态骨架。模板里的缩进原样保留。
+const SIDEBAR_HTML = `
     <h2>晶面与晶向</h2>
     <section>
       <div class="sec-title">学习方式</div>
@@ -366,6 +328,37 @@ export async function mount(stage, side) {
     <p class="error" id="err" role="alert"></p>
   `;
 
+export async function mount(stage, side) {
+  const view = createView(stage, {
+    target: [0, 0, 0],
+    position: [2.45, 3.05, 1.9],
+    projection: 'ortho',
+    orthoSize: 3.25,
+    zoom: 1.38,
+    label: '晶面与晶向三维晶胞模型',
+    controls: { enablePan: false, rotateSpeed: 0.72, zoomSpeed: 0.85 },
+    lights: crystalLights(),
+  });
+
+  const dotGeom = new THREE.SphereGeometry(1, 18, 12);
+  let root = null;
+  const state = {
+    workflow: 'draw',
+    kind: 'plane',
+    system: 'cubic',
+    auto: true,
+    pose: 'ref',
+    correct: 0,
+    total: 0,
+    streak: 0,
+    number: 0,
+    secret: null,
+    revealed: false,
+    recent: [],
+  };
+
+  side.innerHTML = SIDEBAR_HTML;
+
   const badge = document.createElement('div');
   badge.className = 'plate';
   badge.innerHTML = '<strong id="c-plate-title"></strong><span id="c-plate-meta"></span>';
@@ -416,14 +409,7 @@ export async function mount(stage, side) {
   function clearRoot() {
     if (!root) return;
     view.scene.remove(root);
-    root.traverse((obj) => {
-      if (obj.geometry && obj.geometry !== dotGeom) obj.geometry.dispose();
-      const mats = obj.material ? [].concat(obj.material) : [];
-      for (const mat of mats) {
-        mat.map?.dispose();
-        mat.dispose?.();
-      }
-    });
+    disposeTree(root, [dotGeom]);
     root = null;
   }
 
@@ -512,11 +498,11 @@ export async function mount(stage, side) {
 
   function drawCell(parent, cell, frame) {
     const dark = themeNow() === 'dark';
-    const edge = cssVar('--cell') || (dark ? '#d5dae2' : '#232a33');
+    const edge = cssVar('--cell');
     for (const [i, j] of cell.edges) parent.add(lineGeom([cell.vertices[i].pos, cell.vertices[j].pos], edge));
     const radius = cell.kind === 'hex' ? 0.026 : 0.024;
     for (const vertex of cell.vertices) sphere(parent, vertex.pos, radius, '#ffffff', { roughness: 0.32, metalness: 0, emissive: 0x1a1a1a, emissiveIntensity: 0.15 });
-    const gridColor = cssVar(dark ? '--line-strong' : '--line') || (dark ? '#364252' : '#cfd5dc');
+    const gridColor = cssVar(dark ? '--line-strong' : '--line');
     for (const [a, b] of basalLines(cell)) {
       const grid = lineGeom([a, b], gridColor);
       grid.material.transparent = true;
@@ -525,14 +511,13 @@ export async function mount(stage, side) {
     }
     const originFrac = frame?.origin || [0, 0, 0];
     const origin = cellPoint(cell, originFrac);
-    const originLabel = tag('O', cssVar('--ink') || (dark ? '#e8ebf0' : '#141a21'), cell.kind === 'hex' ? 0.12 : 0.088);
+    const originLabel = tag('O', cssVar('--ink'), cell.kind === 'hex' ? 0.12 : 0.088);
     originLabel.position.set(origin[0] + 0.01, origin[1] + 0.018, origin[2] - 0.068);
     parent.add(originLabel);
     const scale = cell.kind === 'hex' ? 0.36 : 0.22;
     const labelScale = cell.kind === 'hex' ? 0.12 : 0.09;
     for (const axis of frameAxes(cell)) {
-      const [cssName, darkColor, lightColor] = axis.tint;
-      const color = cssVar(cssName) || (dark ? darkColor : lightColor);
+      const color = cssVar(axis.tint);
       const dir = axis.vector.map((v) => v / (Math.hypot(...axis.vector) || 1));
       const tip = origin.map((v, i) => v + dir[i] * scale);
       const arrow = meshArrow(origin, tip, color, 0.005, 0.0065);
@@ -584,8 +569,7 @@ export async function mount(stage, side) {
     for (let i = 1; i <= cut.points.length; i++) index.push(0, i, i === cut.points.length ? 1 : i + 1);
     geom.setIndex(index);
     geom.computeVertexNormals();
-    const dark = themeNow() === 'dark';
-    const planeColor = cssVar('--plane') || (dark ? '#5fc6b4' : '#0e7466');
+    const planeColor = cssVar('--plane');
     parent.add(new THREE.Mesh(geom, new THREE.MeshPhysicalMaterial({
       color: planeColor,
       roughness: 0.52,
@@ -624,14 +608,13 @@ export async function mount(stage, side) {
       return;
     }
     const uvw = facts.uvw;
-    const dark = themeNow() === 'dark';
-    const color = cssVar('--direction') || (dark ? '#e88a62' : '#b8532c');
+    const color = cssVar('--direction');
     const arrow = meshArrow(placed.start, placed.end, color, 0.01, 0.012, { depthTest: false });
     if (arrow) {
       arrow.renderOrder = 30;
       parent.add(arrow);
     }
-    const guide = cssVar('--muted') || (dark ? '#8a94a3' : '#56606d');
+    const guide = cssVar('--muted');
     const guides = directionGuides(cell, placed, uvw);
     for (const [a, b] of guides.lines) {
       const line = lineGeom([a, b], guide, { dashed: true });
@@ -642,7 +625,7 @@ export async function mount(stage, side) {
     for (const mark of guides.marks) {
       sphere(parent, mark, 0.018, guide, { roughness: 0.62, transparent: true, opacity: 0.78 });
     }
-    const tip = sphere(parent, placed.end, 0.019, cssVar('--kink') || (dark ? '#efb95a' : '#a8790f'));
+    const tip = sphere(parent, placed.end, 0.019, cssVar('--kink'));
     tip.material.depthTest = false;
     const moved = placed.translated ? '，起点已移进晶胞' : '';
     const dirLabel = showBars(formatMiller(shown, 'direction'));
@@ -860,14 +843,6 @@ export async function mount(stage, side) {
     if (e.key === 'Enter') side.querySelector('#submit').click();
   });
 
-  stage.__crystal = {
-    secret() { return state.secret ? state.secret.join(' ') : ''; },
-    setPose(name) {
-      state.pose = POSES[name] ? name : 'ref';
-      applyPose();
-    },
-  };
-
   showSections();
   refreshChips();
   const off = onTheme(() => draw(false));
@@ -876,14 +851,18 @@ export async function mount(stage, side) {
   return {
     destroy() {
       off();
-      delete stage.__crystal;
-      badge.remove();
-      legend.remove();
-      tools.remove();
       dotGeom.dispose();
       view.dispose();
-      side.replaceChildren();
     },
     capture() { return view.capture(2); },
   };
+}
+
+function crystalLights() {
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xb7c3ca, 1.55);
+  const key = new THREE.DirectionalLight(0xffffff, 2.1);
+  key.position.set(3, 4, 5);
+  const fill = new THREE.DirectionalLight(0xd8f2ed, 0.8);
+  fill.position.set(-4, -2, 3);
+  return [hemi, key, fill];
 }

@@ -1,4 +1,4 @@
-# 材格志
+# 格物
 
 浏览器里的材料科学基础交互页。计算在本机完成，没有账号，也没有后台。
 
@@ -6,6 +6,7 @@
 
 ```
 npm install
+npm run lint
 npm test
 npm run dev
 npm run build
@@ -13,9 +14,9 @@ npm run preview
 npm run qa
 ```
 
-`npm test` 跑 `src/core` 里的纯函数。`npm run qa` 用本机 Chrome 把七个模块的亮色和暗色画面存到 `qa/`。三元相图的分模型截图用 `node qa/shoot-ternary.mjs`。
+`npm test` 跑 `src/core` 里的纯函数。`npm run qa` 用本机 Chrome 把每个模块的亮色和暗色画面存到 `qa/`。
 
-空哈希或无法识别的哈希会打开晶面与晶向。左右方向键切换模块，输入框聚焦时不切换。明暗第一次跟随系统，之后记在 `lattice-bench-theme`。导出的 PNG 为两倍分辨率，带「材格志」水印。
+空哈希或无法识别的哈希会打开晶面与晶向。左右方向键切换模块，输入框聚焦时不切换。明暗第一次跟随系统，之后记在 `lattice-bench-theme`。导出的 PNG 为两倍分辨率，带「格物」水印。
 
 ## 各模块在算什么
 
@@ -52,7 +53,11 @@ npm run qa
 | structures.test.js | 14 |
 | ternary.test.js | 37 |
 
-同一天 `npm run build` 成功。最大的一块是 512 kB，构建只给出体积提示。
+同一天 `npm run build` 成功。
+
+重构前后对照用 `npm run ab -- <模块脚本> [--base <提交>] [--pixels]`，说明在 `qa/refactor-ab.mjs` 开头。
+
+架构约束在 `src/architecture.test.js`，随 `npm test` 一起跑；分层由 `npm run lint` 检查。约束对应的决策见 `docs/architecture/ADR.md`，全貌见 `docs/architecture/MAP.md`。最大的一块是 512 kB，构建只给出体积提示。
 
 ## 截图
 
@@ -62,7 +67,7 @@ npm run qa
 
 `npm run verify` 在 `127.0.0.1:5260` 启动本仓库的开发服务器，用本机 Chrome 打开七个模块，截下默认画面和几处真实操作，再跟 `qa/verify-baseline/` 里的基准图比像素。命令结束时关掉它自己启动的服务器和浏览器。端口已被占用时直接退出，不会结束别人的进程。
 
-默认只比较，不写基准。重拍基准用 `npm run verify -- --update`。只跑一个模块用 `npm run verify -- --only crystal`。模块名是 `crystal`、`stereo`、`fe-c`、`structures`、`lattice`、`dislocation`、`ternary`、`shell`。
+默认只比较，不写基准。重拍基准用 `npm run verify -- --update`。只跑一个模块用 `npm run verify -- --only crystal`。模块名是 `crystal`、`stereo`、`fe-c`、`structures`、`lattice`、`dislocation`、`ternary`、`ttt`、`shell`。
 
 某一项超过该模块的阈值就失败，退出码不是 0。报告写在 `qa/verify-out/report.md` 和 `qa/verify-out/report.json`。失败项旁边有实际图、基准图和差异图。`qa/verify-out/` 不提交。
 

@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { brandLink, MODULES, markNav } from './main.js';
+import { brandLink, markNav } from './main.js';
+import { MODULES } from './registry.js';
 import { downloadCanvas } from './export.js';
 import { cssVar, initTheme, toggleTheme } from './theme.js';
 
@@ -185,7 +186,7 @@ describe('站点品牌', () => {
 
 describe('启动页', () => {
   it('八个模块各占一个衍射斑：中心是透射斑，接着六个在第一圈，都是 {10̄1 0} 一族，第八个在第二圈', async () => {
-    const { spots, launchView, BLURBS } = await import('./launch.js');
+    const { spots, launchView } = await import('./launch.js');
     const list = spots(MODULES);
     expect(list.map((s) => s.mod.hash)).toEqual(MODULES.map((m) => m.hash));
     expect(list[0].xy).toEqual([0, 0]);
@@ -198,7 +199,7 @@ describe('启动页', () => {
       expect(Math.max(Math.abs(h), Math.abs(k), Math.abs(h + k))).toBe(1);
       expect(s.index.slice(1, -1).split(' ')).toHaveLength(4);
     }
-    for (const m of MODULES) expect(BLURBS[m.hash]).toBeTruthy();
+    for (const m of MODULES) expect(m.blurb).toBeTruthy();
     const el = launchView(MODULES);
     expect([...el.querySelectorAll('.spot')].map((a) => a.getAttribute('href'))).toEqual(MODULES.map((m) => `#${m.hash}`));
     expect(el.querySelector('.launch-cta').getAttribute('href')).toBe('#crystal');

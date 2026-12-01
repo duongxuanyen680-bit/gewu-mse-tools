@@ -3,7 +3,6 @@
 // 于是等温截面的液相线 Σk_i·x_i = 1、固相线 Σx_i/k_i = 1 都是直线，结线从液相点 x 连到 k⊙x。
 // ponytail: 理想溶液，等温线是直线。要弯的液相等温线得加相互作用项，结线改数值求解。
 export const ISO_MELT_DEFAULT = Object.freeze({ A: 0.9, B: 0.66, C: 0.42 });
-export const ISO_MELT = { ...ISO_MELT_DEFAULT };
 const ISO_MIN = 0.2;
 const ISO_MAX = 0.98;
 const ISO_MIN_SPAN = 0.04;
@@ -14,12 +13,9 @@ const xy2d = (w) => [w[1] + w[2] / 2, (1 - w[2]) * SQRT3_2];
 const round3 = (v) => Math.round(v * 1000) / 1000;
 const clampIso = (v) => Math.min(ISO_MAX, Math.max(ISO_MIN, round3(v)));
 
-function tm() {
-  return [ISO_MELT.A, ISO_MELT.B, ISO_MELT.C];
-}
-
-export function setIsoMelt(patch = {}, changedKey = null) {
-  const next = { A: ISO_MELT.A, B: ISO_MELT.B, C: ISO_MELT.C };
+// 调熔点后的新熔点：夹进 [ISO_MIN, ISO_MAX]；三者最大最小差小于 ISO_MIN_SPAN 时，挪动没被拖的那个，保证液固两相区不塌。
+export function nextIsoMelt(current, patch = {}, changedKey = null) {
+  const next = { A: current.A, B: current.B, C: current.C };
   for (const key of ['A', 'B', 'C']) {
     if (patch[key] != null && Number.isFinite(Number(patch[key]))) {
       next[key] = clampIso(Number(patch[key]));
@@ -40,21 +36,11 @@ export function setIsoMelt(patch = {}, changedKey = null) {
       next[hiKey] = clampIso(minAll + ISO_MIN_SPAN);
     }
   }
-  ISO_MELT.A = next.A;
-  ISO_MELT.B = next.B;
-  ISO_MELT.C = next.C;
-  return { A: ISO_MELT.A, B: ISO_MELT.B, C: ISO_MELT.C };
+  return next;
 }
 
-export function resetIsoMelt() {
-  ISO_MELT.A = ISO_MELT_DEFAULT.A;
-  ISO_MELT.B = ISO_MELT_DEFAULT.B;
-  ISO_MELT.C = ISO_MELT_DEFAULT.C;
-  return { A: ISO_MELT.A, B: ISO_MELT.B, C: ISO_MELT.C };
-}
-
-export function isoK(T) {
-  return tm().map((t) => Math.exp(STEEP * (t - T)));
+export function isoK(melt, T) {
+  return [melt.A, melt.B, melt.C].map((t) => Math.exp(STEEP * (t - T)));
 }
 
 // 线性函数 g ≤ 0 那一侧，Sutherland–Hodgman 切一刀。重心坐标里线性函数仍是线性的。
@@ -78,8 +64,8 @@ const liquidSide = (K) => (x) => K[0] * x[0] + K[1] * x[1] + K[2] * x[2] - 1;
 const solidSide = (K) => (x) => x[0] / K[0] + x[1] / K[1] + x[2] / K[2] - 1;
 
 // 三块凸多边形。Cauchy–Schwarz 保证 L 和 α 不重叠，中间就是 L+α。
-export function isoPolygons(T) {
-  const K = isoK(T);
+export function isoPolygons(melt, T) {
+  const K = isoK(melt, T);
   const gl = liquidSide(K);
   const gs = solidSide(K);
   return {
@@ -91,8 +77,8 @@ export function isoPolygons(T) {
 
 // 过合金 w 的结线：Rachford–Rice 方程 Σ w_i(k_i−1)/(1+f(k_i−1)) = 0 对固相分数 f 单调，二分。
 // 不在 L+α 里返回 null。
-export function isoTie(w, T) {
-  const K = isoK(T);
+export function isoTie(melt, w, T) {
+  const K = isoK(melt, T);
   const rr = (f) => w.reduce((sum, v, i) => sum + (v * (K[i] - 1)) / (1 + f * (K[i] - 1)), 0);
   if (!(rr(0) > 0 && rr(1) < 0)) return null;
   let lo = 0;
@@ -108,25 +94,25 @@ export function isoTie(w, T) {
 }
 
 // 这一温度的液相等温线段，两端在三角形边上。T 不在熔点之间时没有。
-export function isoLiquidus(T) {
-  const g = liquidSide(isoK(T));
-  const ends = isoPolygons(T).L.filter((x) => Math.abs(g(x)) < 1e-9);
+export function isoLiquidus(melt, T) {
+  const g = liquidSide(isoK(melt, T));
+  const ends = isoPolygons(melt, T).L.filter((x) => Math.abs(g(x)) < 1e-9);
   return ends.length === 2 ? ends : [];
 }
 
 // 这一温度的固相等温线段，两端在三角形边上。T 不在熔点之间时没有。
-export function isoSolidus(T) {
-  const g = solidSide(isoK(T));
-  const ends = isoPolygons(T)['α'].filter((x) => Math.abs(g(x)) < 1e-9);
+export function isoSolidus(melt, T) {
+  const g = solidSide(isoK(melt, T));
+  const ends = isoPolygons(melt, T)['α'].filter((x) => Math.abs(g(x)) < 1e-9);
   return ends.length === 2 ? ends : [];
 }
 
 // 等温截面上画的一组结线：液相线段上等距取点，连到对应的固相点。
-export function isoTies(T, count = 9) {
-  const liquidus = isoLiquidus(T);
+export function isoTies(melt, T, count = 9) {
+  const liquidus = isoLiquidus(melt, T);
   if (!liquidus.length) return [];
   const [p, q] = liquidus;
-  const K = isoK(T);
+  const K = isoK(melt, T);
   const ties = [];
   for (let i = 0; i < count; i += 1) {
     const u = (i + 0.5) / count;
@@ -149,32 +135,32 @@ function crossing(below) {
 }
 
 // 液相线温度（开始凝固）和固相线温度（凝固完）。
-export function isoSpan(w) {
+export function isoSpan(melt, w) {
   return {
-    start: crossing((T) => liquidSide(isoK(T))(w)),
-    end: crossing((T) => -solidSide(isoK(T))(w)),
+    start: crossing((T) => liquidSide(isoK(melt, T))(w)),
+    end: crossing((T) => -solidSide(isoK(melt, T))(w)),
   };
 }
 
 // 平衡凝固时液相、固相成分沿各自的线走，结线绕合金点转，投影成蝴蝶形。
-export function isoPath(w, steps = 24) {
-  const { start, end } = isoSpan(w);
+export function isoPath(melt, w, steps = 24) {
+  const { start, end } = isoSpan(melt, w);
   const out = [];
   for (let i = 0; i <= steps; i += 1) {
     const T = start - ((start - end) * i) / steps;
-    const K = isoK(T);
+    const K = isoK(melt, T);
     if (i === 0) out.push({ T, liquid: w.slice(), alpha: w.map((v, k) => v * K[k]) });
     else if (i === steps) out.push({ T, liquid: w.map((v, k) => v / K[k]), alpha: w.slice() });
     else {
-      const tie = isoTie(w, T);
+      const tie = isoTie(melt, w, T);
       if (tie) out.push({ T, liquid: tie.liquid, alpha: tie.alpha });
     }
   }
   return out;
 }
 
-export function isoStateAt(w, T) {
-  const { start, end } = isoSpan(w);
+export function isoStateAt(melt, w, T) {
+  const { start, end } = isoSpan(melt, w);
   if (T >= start - 1e-9) {
     return { phase: 'L', T, start, end, progress: 0, liquid: w.slice(), alpha: null, fractions: { L: 1, α: 0 } };
   }
@@ -182,9 +168,9 @@ export function isoStateAt(w, T) {
     return { phase: 'α', T, start, end, progress: 1, liquid: null, alpha: w.slice(), fractions: { L: 0, α: 1 } };
   }
   const progress = Math.min(1, Math.max(0, (start - T) / Math.max(start - end, 1e-9)));
-  let tie = isoTie(w, T);
+  let tie = isoTie(melt, w, T);
   if (!tie) {
-    const K = isoK(T);
+    const K = isoK(melt, T);
     if (progress < 0.5) {
       tie = { liquid: w.slice(), alpha: w.map((v, k) => v * K[k]), fractions: { L: 1, α: 0 } };
     } else {
@@ -220,10 +206,10 @@ function dedupLoopPoints(w, pts) {
 }
 
 // 蝴蝶双翼及动态凝固演化快照：T=null 时给出完整蝴蝶，指定 T 时给出截至 T 的扫掠翼面与结线偏转角。
-export function isoButterfly(w, T = null, steps = 40) {
-  const { start, end } = isoSpan(w);
-  const full = isoPath(w, steps);
-  const state = T == null ? null : isoStateAt(w, T);
+export function isoButterfly(melt, w, T = null, steps = 40) {
+  const { start, end } = isoSpan(melt, w);
+  const full = isoPath(melt, w, steps);
+  const state = T == null ? null : isoStateAt(melt, w, T);
   const rawAngles = full.map((row) => tieAngleDeg(row.liquid, row.alpha));
   const unwrapped = [];
   let prevRaw = null;

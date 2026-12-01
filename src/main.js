@@ -1,21 +1,8 @@
 import { initTheme, toggleTheme, themeNow, onTheme } from './theme.js';
 import { BRAND_NAME, compositeStage, downloadCanvas, svgToCanvas } from './export.js';
-import { IDENTITY, drawable, markSvg } from './marks.js';
+import { drawable, markSvg } from './marks.js';
 import { launchView } from './launch.js';
-
-export const MODULES = [
-  { hash: 'crystal', name: '晶面与晶向', load: () => import('./modules/crystal.js') },
-  { hash: 'stereo', name: '极射投影', load: () => import('./modules/stereo.js') },
-  { hash: 'fe-c', name: '铁碳相图', load: () => import('./modules/fec.js') },
-  { hash: 'structures', name: '典型结构', load: () => import('./modules/structures.js') },
-  { hash: 'lattice', name: '点阵与间隙', load: () => import('./modules/lattice.js') },
-  { hash: 'dislocation', name: '位错交割', load: () => import('./modules/dislocation.js') },
-  { hash: 'ternary', name: '三元相图', load: () => import('./modules/ternary.js') },
-  { hash: 'ttt', name: '奥氏体转变', load: () => import('./modules/ttt.js') },
-];
-
-// 不算教学模块：导航末尾多一项，启动页目录不收。
-const NAV = [...MODULES, { hash: 'changelog', name: '更新日志', load: () => import('./modules/changelog.js') }];
+import { MODULES, NAV, navEntry } from './registry.js';
 
 export function moduleTitle(name) {
   return `${name} · 材科基教学网站`;
@@ -140,15 +127,11 @@ function paintHops(hash) {
   });
 }
 
-function known(hash) {
-  return NAV.some((m) => m.hash === hash);
-}
-
 // 没有 hash 就是启动页；认不出的 hash 照旧落到晶面与晶向。
 function readHash() {
   const hash = location.hash.replace(/^#/, '');
   if (!hash) return '';
-  if (!known(hash)) {
+  if (!navEntry(hash)) {
     if (location.hash !== '#crystal') location.replace('#crystal');
     return 'crystal';
   }
@@ -170,7 +153,7 @@ const launchHost = document.querySelector('#launch');
 function showLaunch() {
   ++token;
   if (current) {
-    current.destroy();
+    current.destroy?.();
     current = null;
   }
   stage.replaceChildren();
@@ -189,7 +172,7 @@ function showLaunch() {
 async function show(hash) {
   if (!hash) return showLaunch();
   const my = ++token;
-  const mod = NAV.find((m) => m.hash === hash);
+  const mod = navEntry(hash);
   delete document.documentElement.dataset.view;
   launchHost.replaceChildren();
   // 往后翻内容从右边进，往前翻从左边进。
@@ -204,7 +187,7 @@ async function show(hash) {
   replay(topbar, 'swap', 800);
   nav.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (current) {
-    current.destroy();
+    current.destroy?.();
     current = null;
   }
   stage.replaceChildren();
@@ -219,7 +202,9 @@ async function show(hash) {
     if (my !== token) return;
     await nextPaint();
     if (my !== token) return;
-    current = await loaded.mount(stage, side, { themeNow });
+    // 模块契约：mount 往 stage、side 里建自己的内容，返回 { destroy?, capture? }。
+    // stage 和 side 归壳层所有，换模块时由壳层清空；destroy 只释放监听、计时器和 GPU 资源。
+    current = await loaded.mount(stage, side);
     brandSidebar(mod);
     [...side.children].forEach((el, i) => el.style.setProperty('--i', Math.min(i, 8)));
     replay(side, 'enter', 1100);
@@ -240,11 +225,10 @@ async function show(hash) {
 // 侧栏标题：模块自己的名字和标志在上，课本里的说法作 h2 留在下面。
 function brandSidebar(mod) {
   const h2 = side.querySelector('h2');
-  const id = IDENTITY[mod.hash];
-  if (!h2 || !id) return;
+  if (!h2 || !mod.persona) return;
   const head = document.createElement('div');
   head.className = 'module-id';
-  head.innerHTML = `${drawable(markSvg(mod.hash, 'glyph big', 'lg'))}<div><p class="module-name" title="取自${id.term}">${[...id.name].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</p></div>`;
+  head.innerHTML = `${drawable(markSvg(mod.hash, 'glyph big', 'lg'))}<div><p class="module-name" title="取自${mod.term}">${[...mod.persona].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</p></div>`;
   h2.replaceWith(head);
   head.lastElementChild.append(h2);
 }

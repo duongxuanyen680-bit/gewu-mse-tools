@@ -1,3 +1,5 @@
+import { mixColor } from '../core/color.js';
+
 // 左下角的组织示意圆。形状和个数照教材冷却组织示意图的画法：液相是长短横线，初生相是几颗星形枝晶，
 // 固态是「中间一个五边形晶粒、外面五个」的晶粒网，先共析 α 是坐在晶界上的小块，珠光体是各晶粒方向不同的片层，
 // Fe₃CⅡ 是双线晶界网，莱氏体是竖椭圆粒，Fe₃CⅠ 是一长一短两条板。新相大小仍随杠杆分数连续变。
@@ -5,20 +7,6 @@
 function hash(a, b) {
   const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
   return x - Math.floor(x);
-}
-
-function rgb(value) {
-  const hex = /#([0-9a-f]{6})/i.exec(value || '');
-  if (hex) return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16));
-  const nums = /(\d+)\D+(\d+)\D+(\d+)/.exec(value || '');
-  return nums ? [Number(nums[1]), Number(nums[2]), Number(nums[3])] : [128, 128, 128];
-}
-
-// 不透明的混色，叠在别的相上不会串色。
-function mix(color, base, k) {
-  const a = rgb(color);
-  const b = rgb(base);
-  return `rgb(${a.map((v, i) => Math.round(v * k + b[i] * (1 - k))).join(', ')})`;
 }
 
 const f2 = (p) => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`;
@@ -100,11 +88,11 @@ export function microPanel(el, { stage, t, kind, micro, colors, box }) {
   const c = colors;
   const ink = {
     liquid: c.liquid,
-    delta: mix(c.delta, c.plot, 0.35),
-    gamma: mix(c.gamma, c.plot, 0.3),
-    alpha: mix(c.alpha, c.plot, 0.13),
-    cemTint: mix(c.cem, c.plot, 0.22),
-    pearlDot: mix(c.soft, c.plot, 0.6),
+    delta: mixColor(c.delta, c.plot, 0.35),
+    gamma: mixColor(c.gamma, c.plot, 0.3),
+    alpha: mixColor(c.alpha, c.plot, 0.13),
+    cemTint: mixColor(c.cem, c.plot, 0.22),
+    pearlDot: mixColor(c.soft, c.plot, 0.6),
   };
   const g = el('g', { 'data-role': 'micro', 'pointer-events': 'none' });
   const defs = el('defs', {});

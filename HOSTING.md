@@ -16,10 +16,14 @@ npm run dev                    # 本地开发，浏览器打开终端里给出�
 
 ## 3. 上线前必须过的检查
 ```
-npm test                       # 单元测试，当前 291/291 全过
+npm run lint                   # 分层约束、未定义标识符、无用导入
+npm test                       # 单元测试和架构约束（docs/architecture/ADR.md）
+npm run audit                  # 三元相图全量审计，几分钟
 npx playwright install chromium   # 第一次跑截图对照前装浏览器
-npm run verify                 # 截图对照，当前 43/43 全过
+npm run verify                 # 截图对照
 ```
+本分支合并后要在本机补拍奥氏体转变新加的 4 张截图基准：`npm run verify -- --update --only ttt`（`--update` 只写缺失或超阈值的基准，已有的原样不动）。补拍前 `npm run verify` 会报这 4 项「缺少基准」，是预期的。回火色条由八段改成九段，但变化在比较阈值以下，原有 41 张基准不用重拍（已用改动前的代码拍基准、对当前代码跑过，41/41 通过）。
+
 注意：截图对照要用的基准图片不在精简包里，跑 verify 前要向用户要完整版源码包。没有基准图片时，至少要保证 `npm test` 和 `npm run build` 都能通过。
 
 ## 4. 构建

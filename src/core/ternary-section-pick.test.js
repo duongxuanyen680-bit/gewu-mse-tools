@@ -10,7 +10,6 @@ import {
   regionAt,
   sectionPreset,
   snapPercent,
-  temperatureSpec,
   toXY,
 } from './ternary.js';
 
@@ -41,7 +40,7 @@ describe('垂直截面的取法', () => {
 });
 
 describe('互不溶模型的温度层次', () => {
-  const spec = temperatureSpec('insoluble');
+  const spec = modelById('insoluble').spec;
   const edges = Object.values(spec.edges);
 
   it('三个二元共晶温度拉开，都低于熔点，都高于三元共晶', () => {

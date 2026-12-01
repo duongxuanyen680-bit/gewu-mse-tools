@@ -9,12 +9,13 @@ import { CATALOG } from '../core/structures.js';
 import { moduleTitle } from '../main.js';
 import { drawNotices, HEX_AXIS_NOTE, indexLabel, interceptText, readIndices } from './crystal.js';
 import { showDislocationText } from './dislocation.js';
-import { boundaryCopy, diagramFont, EUTECTIC_BOUNDARY, fecBand, fecFill, PURE_IRON_BOUNDARY, rangeMessage, rangeNote, story } from './fec.js';
+import { boundaryCopy, diagramFont, EUTECTIC_BOUNDARY, PURE_IRON_BOUNDARY, rangeMessage, rangeNote, story } from './fec.js';
+import { fecBand, fecFill } from '../core/palette.js';
 import { HCP_CLOSE_PACKED, hcpDirectionText } from './lattice.js';
 import { compact } from './stereo.js';
 import { showGroup } from './structures.js';
-import { sectionProblems } from './ternary.js';
-import { showBars } from '../ui.js';
+import { sectionProblems } from './ternary-common.js';
+import { showBars } from '../notation.js';
 
 function lin(channel) {
   const c = channel / 255;

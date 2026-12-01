@@ -1,12 +1,13 @@
 import {
-  BOUNDARIES, CEM, DIAGRAM_VIEW, ISOTHERMS, POINTS, REGIONS, T_MAX, T_MIN, analyze, applyPick, compositionChrome, E_GAMMA, FERRITE_727, FERRITE_RT, formatPercent, INSET_INK, insetCursor, insetFrame, leverPercents, overlayPolys, peritecticPanels, phaseRegion, placedLabels, plotLayout, POINT_NUDGE, microStage, regionAt, samplesBetween, snapCarbon, structureGuides, tieLine, zoomCallout,
+  BOUNDARIES, CEM, DIAGRAM_VIEW, ISOTHERMS, POINTS, REGIONS, T_MAX, T_MIN, analyze, applyPick, compositionChrome, E_GAMMA, FERRITE_727, FERRITE_RT, formatPercent, INSET_INK, insetCursor, insetFrame, leverPercents, overlayPolys, peritecticPanels, phaseRegion, placedLabels, plotFrame, plotLayout, POINT_NUDGE, microStage, regionAt, samplesBetween, snapCarbon, structureGuides, tieLine, zoomCallout,
 } from '../core/fec.js';
 import { microPanel } from './fec-micro.js';
-import { FEC_BAND, FEC_FILL } from '../core/palette.js';
+import { fecBand, fecFill } from '../core/palette.js';
 import { cssVar, onTheme, themeNow } from '../theme.js';
 import { stageTools, tool } from '../ui.js';
+import { SVG_NS, svgEl as el } from '../svg.js';
+import { mixColor } from '../core/color.js';
 
-const NS = 'http://www.w3.org/2000/svg';
 const LAYOUT = plotLayout(DIAGRAM_VIEW.width, 640);
 
 // 左下角空着：横轴标题下、包晶插图左边。
@@ -64,7 +65,7 @@ const NARROW_GLYPH = {
   A: 19.3, B: 20, H: 21.1, J: 16, N: 21, G: 22, D: 21, E: 18, F: 16, S: 18, P: 19.3, K: 21, d: 16,
 };
 
-export function narrowViewH(elemW, elemH) {
+function narrowViewH(elemW, elemH) {
   if (!(elemW > 0) || !(elemH > 0)) return DIAGRAM_VIEW.height;
   return Math.max(DIAGRAM_VIEW.height, Math.round(DIAGRAM_VIEW.width * elemH / elemW));
 }
@@ -92,21 +93,21 @@ function narrowBoxesHit(a, b, gap) {
   return ox > gap && oy > gap;
 }
 
-function makeLayout(x0, y0, x1, y1) {
-  const toXY = (c, t) => ({
-    x: x0 + (c / CEM) * (x1 - x0),
-    y: y0 + ((T_MAX - t) / (T_MAX - T_MIN)) * (y1 - y0),
-  });
-  const toCT = (x, y) => ({
-    c: ((x - x0) / (x1 - x0)) * CEM,
-    t: T_MAX - ((y - y0) / (y1 - y0)) * (T_MAX - T_MIN),
-  });
-  return { toXY, toCT, x0, y0, x1, y1 };
-}
-
 // 窄屏字被 11px 地板抬到约 29 用户单位，768 高的视图装不下温度列和包晶插图。
 // 视图加高到舞台比例后，缩放仍由宽度决定，渲染字号不低于上一轮。
-export function narrowSpec(font, viewH, mode, w, slop = 1) {
+function narrowSpec(font, viewH, mode, w, slop = 1) {
+  const f = narrowFrame(font, viewH);
+  const texts = narrowMainTexts(f, font, mode, w);
+  spreadMainTexts(texts, f.layout, font, slop);
+  texts.push(placeCursorText(texts, f, font, w, slop));
+  const insetTexts = narrowInsetTexts(f);
+  relaxInsetTexts(insetTexts, f.frame, font, slop);
+  texts.push(...insetTexts);
+  return { viewH, layout: f.layout, inset: f.inset, carbonY: f.carbonY, texts };
+}
+
+// 主图和下方包晶插图的框：字号决定边距，主图高度不够时先压主图，给插图留出最低高度。
+function narrowFrame(font, viewH) {
   const k = font / 29;
   const line = 42 * k;
   const ascent = 34 * k;
@@ -132,7 +133,7 @@ export function narrowSpec(font, viewH, mode, w, slop = 1) {
     insetTop = Math.ceil(carbonY + 10 * k);
     insetH = insetBottom - insetTop;
   }
-  const layout = makeLayout(x0, y0, x1, y1);
+  const layout = plotFrame(x0, y0, x1, y1);
   const frame = { x: 12, y: insetTop, w: 936, h: Math.max(0, insetH) };
   const gutter = Math.ceil(narrowInkWidth('1538', font) + 10);
   const foot = Math.ceil(line + 8);
@@ -148,6 +149,11 @@ export function narrowSpec(font, viewH, mode, w, slop = 1) {
     y: plot.y + ((zoom.t1 - t) / (zoom.t1 - zoom.t0)) * plot.h,
   });
   const inset = { ...frame, plotX: plot.x, plotY: plot.y, plotW: plot.w, plotH: plot.h, map, zoom };
+  return { k, ascent, layout, carbonY, titleY, frame, plot, zoom, map, inset };
+}
+
+// 主图上的字：坐标轴标题、温度和含碳量刻度、相区名、特征点。位置先取理想处，再由 spreadMainTexts 挪开。
+function narrowMainTexts({ layout, carbonY, titleY, zoom }, font, mode, w) {
   const texts = [];
   const axisX = (layout.x0 + layout.x1) / 2;
   texts.push({ role: 'axis-y', text: '温度 / °C', x: axisX, y: titleY, anchor: 'middle' });
@@ -192,6 +198,11 @@ export function narrowSpec(font, viewH, mode, w, slop = 1) {
     const q = layout.toXY(src.c, src.t);
     texts.push({ role: 'point', key, text: key, x: q.x + nudge[0], y: q.y + nudge[1], anchor: 'start' });
   }
+  return texts;
+}
+
+// 相区名和特征点跟前面已放好的字相压或出界时，按方形圈逐步外扩找空位。
+function spreadMainTexts(texts, layout, font, slop) {
   for (let i = 0; i < texts.length; i += 1) {
     const a = texts[i];
     if (a.role !== 'point' && a.role !== 'phase') continue;
@@ -221,6 +232,10 @@ export function narrowSpec(font, viewH, mode, w, slop = 1) {
       }
     }
   }
+}
+
+// 成分线旁的「x% C」：在成分线两侧的一排候选里挑与别的字重叠面积最小的。
+function placeCursorText(texts, { layout, ascent }, font, w, slop) {
   const cursorText = `${String(Number(w.toFixed(4)))}% C`;
   const cursorX = layout.toXY(w, 1000).x;
   const obstacles = texts.map((item) => narrowInkBox(item.text, item.x, item.y, item.anchor, font));
@@ -251,7 +266,11 @@ export function narrowSpec(font, viewH, mode, w, slop = 1) {
       if (score === 0) break;
     }
   }
-  texts.push({ role: 'cursor', text: cursorText, ...cursor });
+  return { role: 'cursor', text: cursorText, ...cursor };
+}
+
+// 包晶插图里的字：刻度、标题、相区名、特征点。
+function narrowInsetTexts({ k, ascent, plot, zoom, map }) {
   const insetTexts = [];
   const pushInset = (text, x, y, anchor, kind, extra = {}) => {
     insetTexts.push({ role: 'inset', kind, text, x, y, anchor, ...extra });
@@ -278,6 +297,11 @@ export function narrowSpec(font, viewH, mode, w, slop = 1) {
     const nudge = zoom.pointNudge[key];
     pushInset(key, at.x + nudge[0] * k, at.y + nudge[1] * k, 'start', 'point', { dotX: at.x, dotY: at.y });
   }
+  return insetTexts;
+}
+
+// 插图里的字收进框内、互相推开，最多 48 遍。
+function relaxInsetTexts(insetTexts, frame, font, slop) {
   const bounds = { x: frame.x + 2, y: frame.y + 2, w: frame.w - 4, h: frame.h - 4 };
   for (let pass = 0; pass < 48; pass += 1) {
     let movedOne = false;
@@ -303,8 +327,6 @@ export function narrowSpec(font, viewH, mode, w, slop = 1) {
     }
     if (!movedOne) break;
   }
-  texts.push(...insetTexts);
-  return { viewH, layout, inset, carbonY, texts };
 }
 
 export function narrowInkReport(elemW, elemH, mode = 'phase', w = 0.77) {
@@ -337,39 +359,6 @@ export function narrowInkReport(elemW, elemH, mode = 'phase', w = 0.77) {
     overlapList,
     outList,
   };
-}
-
-// 沿用亮色相区的色相，压到能铺在暗色 --plot 上。γ 与 δ+γ 在亮色里本就是同一块颜色。
-const FEC_FILL_DARK = {
-  L: '#2a6482',
-  'L+δ': '#395e26',
-  'δ': '#4d6128',
-  'δ+γ': '#27704a',
-  'γ': '#27704a',
-  'L+γ': '#9a7430',
-  'L+Fe3C': '#a34a2a',
-  'γ+Fe3C': '#7c4a38',
-  'γ+α': '#1f7466',
-  'α': '#3a7230',
-  'α+Fe3C': '#8a4d38',
-};
-
-const FEC_BAND_DARK = {
-  hypo: '#2e6840',
-  hyper: '#6e6450',
-  hypoE: '#8a4d38',
-  hyperE: '#b06850',
-  wedge: '#5a4634',
-};
-
-export function fecFill(name, theme) {
-  if (theme === 'dark' && FEC_FILL_DARK[name]) return FEC_FILL_DARK[name];
-  return FEC_FILL[name];
-}
-
-export function fecBand(key, theme) {
-  if (theme === 'dark' && FEC_BAND_DARK[key]) return FEC_BAND_DARK[key];
-  return FEC_BAND[key];
 }
 
 export function story(a) {
@@ -431,18 +420,8 @@ function barBlock(title, rows, colors) {
   return `<div class="bar-group"><div class="sec-title">${title}</div>${body}</div>`;
 }
 
-export async function mount(stage, side) {
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('class', 'stage-svg');
-  svg.setAttribute('xmlns', NS);
-  svg.setAttribute('viewBox', `0 0 ${DIAGRAM_VIEW.width} ${DIAGRAM_VIEW.height}`);
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', '铁碳相图');
-  const tools = stageTools(tool('fec-reset', '复位', 'reset'));
-  stage.append(svg, tools);
-
-  const state = { w: 0.77, t: 1000, region: 'g', pickT: null, hover: null, mode: 'phase' };
-  side.innerHTML = `
+// 侧栏的静态骨架。模板里的缩进原样保留。
+const SIDEBAR_HTML = `
     <h2>铁碳相图</h2>
     <div class="seg cols-2" id="mode">
       <button type="button" data-mode="phase" aria-pressed="true">按相</button>
@@ -480,6 +459,19 @@ export async function mount(stage, side) {
     </section>
     <p class="hint" id="fec-hint">${hintText(true)}</p>
   `;
+
+export async function mount(stage, side) {
+  const svg = el('svg');
+  svg.setAttribute('class', 'stage-svg');
+  svg.setAttribute('xmlns', SVG_NS);
+  svg.setAttribute('viewBox', `0 0 ${DIAGRAM_VIEW.width} ${DIAGRAM_VIEW.height}`);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', '铁碳相图');
+  const tools = stageTools(tool('fec-reset', '复位', 'reset'));
+  stage.append(svg, tools);
+
+  const state = { w: 0.77, t: 1000, region: 'g', pickT: null, hover: null, mode: 'phase' };
+  side.innerHTML = SIDEBAR_HTML;
   const hintEl = side.querySelector('#fec-hint');
   const num = side.querySelector('#w');
   const slider = side.querySelector('#slider');
@@ -488,14 +480,8 @@ export async function mount(stage, side) {
   const tempOut = side.querySelector('#temp-out');
   let rangeMsg = '';
 
-  function el(name, attrs) {
-    const node = document.createElementNS(NS, name);
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-    return node;
-  }
-
   function color(name) {
-    return cssVar(name) || '#141a21';
+    return cssVar(name);
   }
 
   let fontKey = '';
@@ -528,6 +514,11 @@ export async function mount(stage, side) {
 
   let narrowActive = null;
 
+  // 当前插图框：窄屏用 narrowSpec 排的，桌面用固定的。
+  function insetNow() {
+    return narrowActive ? narrowActive.inset : insetFrame();
+  }
+
   function layoutNow() {
     return narrowActive ? narrowActive.layout : LAYOUT;
   }
@@ -550,7 +541,7 @@ export async function mount(stage, side) {
   }
 
   function insetHit(p) {
-    const { x, y, w, h, plotX, plotY, plotW, plotH } = narrowActive ? narrowActive.inset : insetFrame();
+    const { x, y, w, h, plotX, plotY, plotW, plotH } = insetNow();
     if (p.x < x || p.x > x + w || p.y < y || p.y > y + h) return null;
     if (p.x < plotX || p.x > plotX + plotW || p.y < plotY || p.y > plotY + plotH) return { ignore: true };
     const callout = peritecticPanels();
@@ -558,21 +549,6 @@ export async function mount(stage, side) {
       c: callout.c0 + ((p.x - plotX) / plotW) * (callout.c1 - callout.c0),
       t: callout.t1 - ((p.y - plotY) / plotH) * (callout.t1 - callout.t0),
     };
-  }
-
-  function parseRgb(value) {
-    const hex = /^#([0-9a-f]{6})$/i.exec(value || '');
-    if (hex) return [0, 1, 2].map((i) => parseInt(hex[1].slice(i * 2, i * 2 + 2), 16));
-    const rgb = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(value || '');
-    if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
-    return [247, 248, 250];
-  }
-
-  function overPlot(hex, base) {
-    const fg = parseRgb(hex);
-    const bg = parseRgb(base);
-    const mix = fg.map((channel, i) => Math.round(channel * 0.76 + bg[i] * 0.24));
-    return `rgb(${mix[0]}, ${mix[1]}, ${mix[2]})`;
   }
 
   // Shared band edges are grown by 1px so crisp rasterization cannot open a hole onto the plot.
@@ -615,9 +591,8 @@ export async function mount(stage, side) {
     return [shaft, tip];
   }
 
-  function draw() {
-    noteFontBox();
-    const theme = themeNow();
+  // 校验成分输入：合法时返回 analyze 的结果，同时更新报错行。
+  function readAlloy() {
     let alloy = null;
     try {
       alloy = analyze(state.w);
@@ -628,23 +603,13 @@ export async function mount(stage, side) {
       err.textContent = e.message;
       num.setAttribute('aria-invalid', 'true');
     }
-    const ink = color('--ink');
-    const muted = color('--ink-soft');
-    const copper = color('--direction');
-    const stageColor = color('--plot');
-    const critical = color('--plane');
-    const boundary = ink;
-    syncNarrow();
-    // 窄屏不画左下角的组织示意，提示里那句也去掉。
-    hintEl.textContent = hintText(!narrowActive);
+    return alloy;
+  }
+
+  // 相区底色、组织色带、相界、恒温线、6.69% 边和选中/悬停相区的粗描边。
+  function drawPhaseMap(theme, colors) {
+    const { ink, stageColor, critical, boundary } = colors;
     const lay = layoutNow();
-    svg.replaceChildren();
-    svg.append(el('rect', {
-      x: 0, y: 0,
-      width: narrowActive ? 960 : DIAGRAM_VIEW.width,
-      height: narrowActive ? narrowActive.viewH : DIAGRAM_VIEW.height,
-      fill: stageColor,
-    }));
     for (const region of REGIONS) {
       svg.append(el('path', {
         d: polyPath(region.poly, true),
@@ -656,7 +621,7 @@ export async function mount(stage, side) {
     for (const band of overlayPolys()) {
       svg.append(el('path', {
         d: bandPath(band.poly),
-        fill: overPlot(fecBand(band.fill, theme), stageColor),
+        fill: mixColor(fecBand(band.fill, theme), stageColor, 0.76),
         stroke: 'none',
         'shape-rendering': 'crispEdges',
       }));
@@ -709,6 +674,12 @@ export async function mount(stage, side) {
         'stroke-linejoin': 'round',
       }));
     }
+  }
+
+  // 温度、成分刻度和两条坐标轴标题。
+  function drawAxes(colors) {
+    const { ink, muted } = colors;
+    const lay = layoutNow();
     const ticksT = [1600, 1495, 1394, 1227, 1148, 912, 727, 550];
     for (const t of ticksT) {
       const y = lay.toXY(0, t).y;
@@ -747,6 +718,12 @@ export async function mount(stage, side) {
     if (!axisYItem) axisY.setAttribute('transform', 'rotate(-90 16 300)');
     axisY.textContent = '温度 / °C';
     svg.append(axisY);
+  }
+
+  // 按组织的分隔竖线、相区名和特征点。
+  function drawLabels(colors) {
+    const { ink, copper } = colors;
+    const lay = layoutNow();
     for (const guide of structureGuides(state.mode)) {
       const a = lay.toXY(guide.c, guide.t0);
       const b = lay.toXY(guide.c, guide.t1);
@@ -800,23 +777,11 @@ export async function mount(stage, side) {
       label.textContent = key;
       svg.append(label);
     }
-    const tie = state.pickT == null ? null : tieLine(state.w, state.pickT);
-    const chrome = alloy ? compositionChrome(alloy.w) : null;
-    drawZoom();
-    drawInset(stageColor);
-    if (alloy) drawCursor(alloy, chrome, copper, stageColor, tie);
-    if (!alloy) return;
-    const microNow = microStage(alloy.w, state.t);
-    svg.setAttribute('aria-label', `铁碳相图，当前含碳量 ${showW(alloy.w)}%，温度 ${Math.round(state.t)}°C`);
-    const knob = lay.toXY(alloy.w, state.t);
-    svg.append(el('circle', { cx: knob.x, cy: knob.y, r: 6, fill: copper, stroke: stageColor, 'stroke-width': 2 }));
-    // 窄屏下方整条都给了包晶插图，组织只写进侧栏。
-    if (!narrowActive) {
-      const colors = {
-        ink, soft: muted, plot: stageColor, liquid: fecFill('L', theme), delta: color('--octa'), gamma: color('--blue'), alpha: color('--plane'), cem: copper,
-      };
-      svg.append(microPanel(el, { stage: microNow, t: state.t, kind: alloy.kind, micro: alloy.micro, colors, box: MICRO_BOX }));
-    }
+  }
+
+  // 侧栏读数：状态、杠杆、室温相与组织、计算过程、相区说明和图例。
+  function paintSide(alloy, microNow, tie, theme, colors) {
+    const { copper, critical } = colors;
     tempInput.value = String(Math.round(state.t));
     tempOut.textContent = String(Math.round(state.t));
     const copy = boundaryCopy(alloy.w);
@@ -867,6 +832,51 @@ export async function mount(stage, side) {
     )).join('');
   }
 
+  function draw() {
+    noteFontBox();
+    const theme = themeNow();
+    const alloy = readAlloy();
+    const ink = color('--ink');
+    const muted = color('--ink-soft');
+    const copper = color('--direction');
+    const stageColor = color('--plot');
+    const critical = color('--plane');
+    const boundary = ink;
+    const colors = { ink, muted, copper, stageColor, critical, boundary };
+    syncNarrow();
+    // 窄屏不画左下角的组织示意，提示里那句也去掉。
+    hintEl.textContent = hintText(!narrowActive);
+    const lay = layoutNow();
+    svg.replaceChildren();
+    svg.append(el('rect', {
+      x: 0, y: 0,
+      width: narrowActive ? 960 : DIAGRAM_VIEW.width,
+      height: narrowActive ? narrowActive.viewH : DIAGRAM_VIEW.height,
+      fill: stageColor,
+    }));
+    drawPhaseMap(theme, colors);
+    drawAxes(colors);
+    drawLabels(colors);
+    const tie = state.pickT == null ? null : tieLine(state.w, state.pickT);
+    const chrome = alloy ? compositionChrome(alloy.w) : null;
+    drawZoom();
+    drawInset(stageColor);
+    if (alloy) drawCursor(alloy, chrome, copper, stageColor, tie);
+    if (!alloy) return;
+    const microNow = microStage(alloy.w, state.t);
+    svg.setAttribute('aria-label', `铁碳相图，当前含碳量 ${showW(alloy.w)}%，温度 ${Math.round(state.t)}°C`);
+    const knob = lay.toXY(alloy.w, state.t);
+    svg.append(el('circle', { cx: knob.x, cy: knob.y, r: 6, fill: copper, stroke: stageColor, 'stroke-width': 2 }));
+    // 窄屏下方整条都给了包晶插图，组织只写进侧栏。
+    if (!narrowActive) {
+      const colors = {
+        ink, soft: muted, plot: stageColor, liquid: fecFill('L', theme), delta: color('--octa'), gamma: color('--blue'), alpha: color('--plane'), cem: copper,
+      };
+      svg.append(microPanel(el, { stage: microNow, t: state.t, kind: alloy.kind, micro: alloy.micro, colors, box: MICRO_BOX }));
+    }
+    paintSide(alloy, microNow, tie, theme, colors);
+  }
+
   function clientCT(ev) {
     const pt = svg.createSVGPoint();
     pt.x = ev.clientX;
@@ -887,102 +897,6 @@ export async function mount(stage, side) {
     }));
   }
 
-  function drawInsetNarrow(stageColor) {
-    const paper = paperInk();
-    const theme = themeNow();
-    const zoomInk = theme === 'dark' ? color('--muted') : '#454a52';
-    const frame = narrowActive.inset;
-    const { x, y, w, h, plotX, plotY, plotW, plotH, map, zoom } = frame;
-    svg.append(el('rect', { x, y, width: w, height: h, fill: stageColor, stroke: 'none' }));
-    const clip = el('clipPath', { id: 'fec-inset-clip' });
-    clip.append(el('rect', { x: plotX, y: plotY, width: plotW, height: plotH }));
-    svg.append(clip);
-    for (const panel of zoom.panels) {
-      const d = `${panel.poly.map((pt, i) => {
-        const q = map(pt[0], pt[1]);
-        return `${i ? 'L' : 'M'}${q.x.toFixed(2)} ${q.y.toFixed(2)}`;
-      }).join(' ')} Z`;
-      svg.append(el('path', {
-        d, fill: fecFill(panel.name, theme), 'fill-opacity': 0.76, stroke: 'none', 'clip-path': 'url(#fec-inset-clip)',
-      }));
-    }
-    const boundary = { fill: 'none', stroke: paper, 'stroke-width': 1.3, 'stroke-linejoin': 'round', 'clip-path': 'url(#fec-inset-clip)' };
-    for (const id of ['AB', 'AH', 'HN', 'NJ', 'JE', 'BC']) {
-      svg.append(el('path', { d: insetPath(map, id), ...boundary }));
-    }
-    const hjbL = map(0.09, 1495);
-    const hjbR = map(0.53, 1495);
-    svg.append(el('line', { x1: hjbL.x, y1: hjbL.y, x2: hjbR.x, y2: hjbR.y, stroke: paper, 'stroke-width': 1.6 }));
-    const rule = { fill: 'none', stroke: zoomInk, 'stroke-width': 1 };
-    svg.append(el('line', { x1: x, y1: y, x2: x, y2: y + h, ...rule }));
-    svg.append(el('line', { x1: x + w, y1: y, x2: x + w, y2: y + h, ...rule }));
-    svg.append(el('line', { x1: x, y1: y, x2: x + w, y2: y, ...rule }));
-    svg.append(el('line', { x1: x, y1: y + h, x2: x + w, y2: y + h, ...rule }));
-    for (const item of narrowActive.texts) {
-      if (item.role !== 'inset') continue;
-      if (item.kind === 'point') {
-        svg.append(el('circle', { cx: item.dotX, cy: item.dotY, r: 2.2, fill: color('--direction') }));
-      }
-      if (item.leader) {
-        const size = px(item.text.length > 2 ? 10 : 12);
-        svg.append(el('line', {
-          x1: item.x, y1: item.leader.y < item.y ? item.y - size * 1.2 : item.y + size * 0.3,
-          x2: item.leader.x, y2: item.leader.y, stroke: zoomInk, 'stroke-width': 1,
-        }));
-      }
-      const size = item.kind === 'tick' ? px(10) : item.kind === 'point' ? px(11) : px(item.text.length > 2 ? 10 : 12);
-      const label = el('text', {
-        x: item.x, y: item.y,
-        fill: item.kind === 'tick' ? color('--ink-soft') : paper,
-        'font-size': size, 'text-anchor': item.anchor || 'start',
-      });
-      label.textContent = item.text;
-      svg.append(label);
-    }
-  }
-
-  function drawCursorNarrow(alloy, chrome, copper, stageColor, tie) {
-    const paper = paperInk();
-    const L = narrowActive.layout;
-    const x = L.toXY(alloy.w, 1000).x;
-    svg.append(el('line', {
-      x1: x, y1: L.y0, x2: x, y2: L.y1,
-      stroke: copper, 'stroke-width': 2, 'stroke-dasharray': '9 7',
-    }));
-    const cursor = narrowActive.texts.find((item) => item.role === 'cursor');
-    const cursorText = el('text', {
-      x: cursor.x, y: cursor.y, fill: themeNow() === 'dark' ? color('--ink') : chrome.ink,
-      'font-size': px(12), 'text-anchor': cursor.anchor, 'pointer-events': 'none',
-    });
-    cursorText.textContent = cursor.text;
-    svg.append(cursorText);
-    svg.append(el('circle', {
-      cx: x, cy: L.y1, r: 5, fill: copper, stroke: stageColor, 'stroke-width': 2,
-    }));
-    for (const node of arrowDown(x, L.toXY(alloy.w, 1552).y, L.y0 + 2)) svg.append(node);
-    if (tie) {
-      const a = L.toXY(tie.cL, tie.t);
-      const b = L.toXY(tie.cR, tie.t);
-      const mark = L.toXY(state.w, tie.t);
-      svg.append(el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: copper, 'stroke-width': 1.5 }));
-      svg.append(el('circle', { cx: mark.x, cy: mark.y, r: 3.2, fill: copper, stroke: paper, 'stroke-width': 0.6 }));
-    }
-    if (alloy.w <= 0.6) {
-      const frame = narrowActive.inset;
-      const localX = frame.plotX + (alloy.w / 0.6) * frame.plotW;
-      svg.append(el('line', {
-        x1: localX, y1: frame.plotY, x2: localX, y2: frame.plotY + frame.plotH,
-        stroke: copper, 'stroke-width': 1.5, 'stroke-dasharray': '9 7',
-      }));
-      const dot = insetDot();
-      if (dot) {
-        svg.append(el('circle', {
-          cx: localX, cy: dot.y, r: 4.5, fill: copper, stroke: paper, 'stroke-width': 1,
-        }));
-      }
-    }
-  }
-
   function drawZoom() {
     if (narrowActive) { drawZoomNarrow(); return; }
     const zoom = zoomCallout();
@@ -1000,43 +914,45 @@ export async function mount(stage, side) {
     }
   }
 
+  // 包晶插图：框、相区底色、相界和 HJB 线由 drawInsetFrame 画；字在窄屏用排好的位置，桌面按插图自带的微调。
   function drawInset(stageColor) {
-    if (narrowActive) { drawInsetNarrow(stageColor); return; }
     const paper = paperInk();
     const theme = themeNow();
     const zoomInk = theme === 'dark' ? color('--muted') : '#454a52';
+    if (narrowActive) {
+      const frame = narrowActive.inset;
+      drawInsetFrame(frame, frame.map, frame.zoom.panels, { paper, zoomInk, stageColor, theme });
+      for (const item of narrowActive.texts) {
+        if (item.role !== 'inset') continue;
+        if (item.kind === 'point') {
+          svg.append(el('circle', { cx: item.dotX, cy: item.dotY, r: 2.2, fill: color('--direction') }));
+        }
+        if (item.leader) {
+          const size = px(item.text.length > 2 ? 10 : 12);
+          svg.append(el('line', {
+            x1: item.x, y1: item.leader.y < item.y ? item.y - size * 1.2 : item.y + size * 0.3,
+            x2: item.leader.x, y2: item.leader.y, stroke: zoomInk, 'stroke-width': 1,
+          }));
+        }
+        const size = item.kind === 'tick' ? px(10) : item.kind === 'point' ? px(11) : px(item.text.length > 2 ? 10 : 12);
+        const label = el('text', {
+          x: item.x, y: item.y,
+          fill: item.kind === 'tick' ? color('--ink-soft') : paper,
+          'font-size': size, 'text-anchor': item.anchor || 'start',
+        });
+        label.textContent = item.text;
+        svg.append(label);
+      }
+      return;
+    }
     const callout = peritecticPanels();
     const frame = insetFrame();
-    const { x, y, w, h, plotX, plotY, plotW, plotH } = frame;
+    const { plotX, plotY, plotW, plotH } = frame;
     const map = (c, t) => ({
       x: plotX + ((c - callout.c0) / (callout.c1 - callout.c0)) * plotW,
       y: plotY + ((callout.t1 - t) / (callout.t1 - callout.t0)) * plotH,
     });
-    svg.append(el('rect', { x, y, width: w, height: h, fill: stageColor, stroke: 'none' }));
-    const clip = el('clipPath', { id: 'fec-inset-clip' });
-    clip.append(el('rect', { x: plotX, y: plotY, width: plotW, height: plotH }));
-    svg.append(clip);
-    for (const panel of callout.panels) {
-      const d = `${panel.poly.map((pt, i) => {
-        const q = map(pt[0], pt[1]);
-        return `${i ? 'L' : 'M'}${q.x.toFixed(2)} ${q.y.toFixed(2)}`;
-      }).join(' ')} Z`;
-      svg.append(el('path', {
-        d, fill: fecFill(panel.name, theme), 'fill-opacity': 0.76, stroke: 'none', 'clip-path': 'url(#fec-inset-clip)',
-      }));
-    }
-    const boundary = { fill: 'none', stroke: paper, 'stroke-width': 1.3, 'stroke-linejoin': 'round', 'clip-path': 'url(#fec-inset-clip)' };
-    for (const id of ['AB', 'AH', 'HN', 'NJ', 'JE', 'BC']) {
-      svg.append(el('path', { d: insetPath(map, id), ...boundary }));
-    }
-    const hjbL = map(0.09, 1495);
-    const hjbR = map(0.53, 1495);
-    svg.append(el('line', { x1: hjbL.x, y1: hjbL.y, x2: hjbR.x, y2: hjbR.y, stroke: paper, 'stroke-width': 1.6 }));
-    const rule = { fill: 'none', stroke: zoomInk, 'stroke-width': 1 };
-    svg.append(el('line', { x1: x, y1: y, x2: x, y2: y + h, ...rule }));
-    svg.append(el('line', { x1: x + w, y1: y, x2: x + w, y2: y + h, ...rule }));
-    svg.append(el('line', { x1: x, y1: y, x2: x + w, y2: y, ...rule }));
-    svg.append(el('line', { x1: x, y1: y + h, x2: x + w, y2: y + h, ...rule }));
+    drawInsetFrame(frame, map, callout.panels, { paper, zoomInk, stageColor, theme });
     const titleAt = map(callout.title.c, callout.title.t);
     const title = el('text', {
       x: titleAt.x, y: titleAt.y, fill: paper, 'font-size': px(callout.title.font || 12), 'text-anchor': 'middle',
@@ -1085,47 +1001,66 @@ export async function mount(stage, side) {
     }
   }
 
-  function insetPath(map, id) {
-    const curve = BOUNDARIES.find((item) => item.id === id);
-    const pts = samplesBetween(id, POINTS[curve.from].t, POINTS[curve.to].t);
-    return pts.map((pt, i) => {
-      const q = map(pt[0], pt[1]);
-      return `${i ? 'L' : 'M'}${q.x.toFixed(2)} ${q.y.toFixed(2)}`;
-    }).join(' ');
+  function drawInsetFrame({ x, y, w, h, plotX, plotY, plotW, plotH }, map, panels, { paper, zoomInk, stageColor, theme }) {
+    svg.append(el('rect', { x, y, width: w, height: h, fill: stageColor, stroke: 'none' }));
+    const clip = el('clipPath', { id: 'fec-inset-clip' });
+    clip.append(el('rect', { x: plotX, y: plotY, width: plotW, height: plotH }));
+    svg.append(clip);
+    for (const panel of panels) {
+      const d = `${panel.poly.map((pt, i) => {
+        const q = map(pt[0], pt[1]);
+        return `${i ? 'L' : 'M'}${q.x.toFixed(2)} ${q.y.toFixed(2)}`;
+      }).join(' ')} Z`;
+      svg.append(el('path', {
+        d, fill: fecFill(panel.name, theme), 'fill-opacity': 0.76, stroke: 'none', 'clip-path': 'url(#fec-inset-clip)',
+      }));
+    }
+    const boundary = { fill: 'none', stroke: paper, 'stroke-width': 1.3, 'stroke-linejoin': 'round', 'clip-path': 'url(#fec-inset-clip)' };
+    for (const id of ['AB', 'AH', 'HN', 'NJ', 'JE', 'BC']) {
+      svg.append(el('path', { d: insetPath(map, id), ...boundary }));
+    }
+    const hjbL = map(0.09, 1495);
+    const hjbR = map(0.53, 1495);
+    svg.append(el('line', { x1: hjbL.x, y1: hjbL.y, x2: hjbR.x, y2: hjbR.y, stroke: paper, 'stroke-width': 1.6 }));
+    const rule = { fill: 'none', stroke: zoomInk, 'stroke-width': 1 };
+    svg.append(el('line', { x1: x, y1: y, x2: x, y2: y + h, ...rule }));
+    svg.append(el('line', { x1: x + w, y1: y, x2: x + w, y2: y + h, ...rule }));
+    svg.append(el('line', { x1: x, y1: y, x2: x + w, y2: y, ...rule }));
+    svg.append(el('line', { x1: x, y1: y + h, x2: x + w, y2: y + h, ...rule }));
   }
 
+  // 成分线：主图上的虚线、成分标注、底端圆点、下指箭头、杠杆线，以及包晶插图里对应的虚线和圆点。
   function drawCursor(alloy, chrome, copper, stageColor, tie) {
-    if (narrowActive) { drawCursorNarrow(alloy, chrome, copper, stageColor, tie); return; }
     const paper = paperInk();
-    const x = chrome.x;
-    for (const [y0, y1] of chrome.spans) {
+    const { x, spans, label, baseY, arrow, layout } = cursorGeometry(alloy, chrome);
+    for (const [y0, y1] of spans) {
       svg.append(el('line', {
         x1: x, y1: y0, x2: x, y2: y1,
         stroke: copper, 'stroke-width': 2, 'stroke-dasharray': '9 7',
       }));
     }
     const cursorText = el('text', {
-      x: chrome.label.x, y: chrome.label.y, fill: themeNow() === 'dark' ? color('--ink') : chrome.ink, 'font-size': px(12),
-      'text-anchor': chrome.label.anchor, 'pointer-events': 'none',
+      x: label.x, y: label.y, fill: themeNow() === 'dark' ? color('--ink') : chrome.ink, 'font-size': px(12),
+      'text-anchor': label.anchor, 'pointer-events': 'none',
     });
-    cursorText.textContent = chrome.text;
+    cursorText.textContent = label.text;
     svg.append(cursorText);
     svg.append(el('circle', {
-      cx: x, cy: LAYOUT.y1, r: 5, fill: copper, stroke: stageColor, 'stroke-width': 2,
+      cx: x, cy: baseY, r: 5, fill: copper, stroke: stageColor, 'stroke-width': 2,
     }));
-    if (chrome.arrow) {
-      for (const node of arrowDown(x, chrome.arrow.tip, chrome.arrow.y0)) svg.append(node);
+    if (arrow) {
+      for (const node of arrowDown(x, arrow.tip, arrow.y0)) svg.append(node);
     }
     if (tie) {
-      const a = LAYOUT.toXY(tie.cL, tie.t);
-      const b = LAYOUT.toXY(tie.cR, tie.t);
-      const mark = LAYOUT.toXY(state.w, tie.t);
+      const a = layout.toXY(tie.cL, tie.t);
+      const b = layout.toXY(tie.cR, tie.t);
+      const mark = layout.toXY(state.w, tie.t);
       svg.append(el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: copper, 'stroke-width': 1.5 }));
       svg.append(el('circle', { cx: mark.x, cy: mark.y, r: 3.2, fill: copper, stroke: paper, 'stroke-width': 0.6 }));
     }
     if (alloy.w <= 0.6) {
-      const frame = insetFrame();
-      const local = insetCursor(alloy.w, state.t);
+      const frame = insetNow();
+      const local = insetCursor(alloy.w, state.t, frame);
       svg.append(el('line', {
         x1: local.x, y1: frame.plotY, x2: local.x, y2: frame.plotY + frame.plotH,
         stroke: copper, 'stroke-width': 1.5, 'stroke-dasharray': '9 7',
@@ -1138,10 +1073,29 @@ export async function mount(stage, side) {
     }
   }
 
-  function insetDot() {
-    const frame = narrowActive ? narrowActive.inset : insetFrame();
-    if (!(state.w <= 0.6) || !(state.t >= 1394 && state.t <= 1538)) return null;
-    return { x: frame.plotX + (state.w / 0.6) * frame.plotW, y: frame.plotY + ((1538 - state.t) / 144) * frame.plotH };
+  // 成分线的几何：桌面用 compositionChrome 算好的分段与标注位置，窄屏用 narrowSpec 排好的。
+  function cursorGeometry(alloy, chrome) {
+    if (!narrowActive) {
+      return { x: chrome.x, spans: chrome.spans, label: { ...chrome.label, text: chrome.text }, baseY: LAYOUT.y1, arrow: chrome.arrow, layout: LAYOUT };
+    }
+    const L = narrowActive.layout;
+    return {
+      x: L.toXY(alloy.w, 1000).x,
+      spans: [[L.y0, L.y1]],
+      label: narrowActive.texts.find((item) => item.role === 'cursor'),
+      baseY: L.y1,
+      arrow: { tip: L.toXY(alloy.w, 1552).y, y0: L.y0 + 2 },
+      layout: L,
+    };
+  }
+
+  function insetPath(map, id) {
+    const curve = BOUNDARIES.find((item) => item.id === id);
+    const pts = samplesBetween(id, POINTS[curve.from].t, POINTS[curve.to].t);
+    return pts.map((pt, i) => {
+      const q = map(pt[0], pt[1]);
+      return `${i ? 'L' : 'M'}${q.x.toFixed(2)} ${q.y.toFixed(2)}`;
+    }).join(' ');
   }
 
   function hitRadius() {
@@ -1157,8 +1111,8 @@ export async function mount(stage, side) {
   function nearKnob(p) {
     const r = hitRadius();
     const knob = layoutNow().toXY(state.w, state.t);
-    const dot = insetDot();
-    if (dot && Math.hypot(p.x - dot.x, p.y - dot.y) < r) return 'inset';
+    const dot = insetCursor(state.w, state.t, insetNow());
+    if (dot?.y != null && Math.hypot(p.x - dot.x, p.y - dot.y) < r) return 'inset';
     return Math.hypot(p.x - knob.x, p.y - knob.y) < r ? 't' : null;
   }
 
@@ -1254,7 +1208,7 @@ export async function mount(stage, side) {
     }
     if (drag === 'inset') {
       svg.style.cursor = 'ns-resize';
-      const frame = narrowActive ? narrowActive.inset : insetFrame();
+      const frame = insetNow();
       const y = clientCT(ev).svg.y;
       setT(Math.min(1538, Math.max(1394, 1538 - ((y - frame.plotY) / frame.plotH) * 144)), true);
       return;
@@ -1342,9 +1296,6 @@ export async function mount(stage, side) {
     destroy() {
       off();
       fontObserver.disconnect();
-      tools.remove();
-      svg.remove();
-      side.replaceChildren();
     },
     capture() {
       return svg;

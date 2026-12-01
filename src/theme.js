@@ -1,4 +1,5 @@
-const KEY = 'lattice-bench-theme';
+// 存在用户浏览器里的键名，改了会丢掉所有人记住的明暗。index.html 首帧前的脚本读同一个键。
+export const THEME_KEY = 'lattice-bench-theme';
 const listeners = new Set();
 
 export function themeNow() {
@@ -15,7 +16,7 @@ function apply(theme) {
 
 export function initTheme() {
   let saved = null;
-  try { saved = localStorage.getItem(KEY); } catch {}
+  try { saved = localStorage.getItem(THEME_KEY); } catch {}
   const theme = saved === 'light' || saved === 'dark'
     ? saved
     : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -24,7 +25,7 @@ export function initTheme() {
 
 export function toggleTheme() {
   const next = themeNow() === 'dark' ? 'light' : 'dark';
-  try { localStorage.setItem(KEY, next); } catch {}
+  try { localStorage.setItem(THEME_KEY, next); } catch {}
   apply(next);
 }
 

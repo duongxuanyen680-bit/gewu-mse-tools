@@ -245,6 +245,7 @@ async function launchBrowser() {
     reducedMotion: 'reduce',
     colorScheme: 'light',
   });
+  await context.route('https://api.github.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })); // star 数会变，基准里不出现
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   page.setDefaultNavigationTimeout(30000);

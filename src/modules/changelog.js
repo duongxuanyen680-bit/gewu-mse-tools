@@ -2,6 +2,9 @@ import { markSvg } from '../marks.js';
 
 // 新条目加在最前面。
 export const CHANGELOG = [
+  { date: '2026-12-02', items: [
+    '全站：顶栏新增 GitHub Star 按钮，显示实时 star 数；鼠标悬停可在 GitHub 提意见或来信反馈。',
+  ] },
   { date: '2026-12-01', items: [
     '更新日志：侧栏中的更新日志改用独立的石板灰标识色，不再与奥氏体转变同色。',
   ] },

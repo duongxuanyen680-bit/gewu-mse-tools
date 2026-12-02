@@ -13,7 +13,7 @@
 
 [**在线使用**](https://mse-tools.pages.dev) · [模块一览](#模块一览) · [本地运行](#本地运行) · [计算口径](#计算口径) · [参与开发](#参与开发)
 
-<img src="qa/verify-baseline/fec-light.png" alt="铁碳相图模块：选定含碳量后读出各相区杠杆与室温组织" width="860" />
+<img src="docs/media/demo.gif" alt="演示：铁碳相图拖动含碳量、旋转晶面晶胞、三元相图等温截面降温" width="860" />
 
 </div>
 

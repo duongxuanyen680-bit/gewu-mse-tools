@@ -547,7 +547,7 @@ describe('铁碳相图', () => {
     expect(insetCursor(4.3, 1490)).toBeNull();
   });
 
-  it('按相不画组织分界，色带与原站分块一致', () => {
+  it('按相不画组织分界，色带按相区分块', () => {
     expect(structureGuides('phase')).toEqual([]);
     expect(structureGuides('structure').map((guide) => guide.c)).toEqual([0.77, 2.11, 4.3]);
     expect(paintKey('phase', 1.2, 640)).toBe('band-hyper');

@@ -41,7 +41,7 @@ export function inkColor() {
   return cssVar('--ink');
 }
 
-// 原站角标：A 青绿、B 橙、C 紫。收敛到主色板语义标记色。
+// 角标：A 青绿、B 橙、C 紫。收敛到主色板语义标记色。
 export function cornerInk(label) {
   if (label === 'A') return cssVar('--plane');
   if (label === 'B') return cssVar('--octa');
@@ -68,8 +68,8 @@ export function xyOf(w, scale, origin) {
 // 侧栏选截面的小三角形，viewBox 240×218。朝向和投影一样。
 export const PICK = { scale: 200, origin: [20, 192] };
 
-// 原站四相字母：字色 #c54c52。c (γ) 在 586px 宽的三角形上高约 22px，对应这里字号 17。
-// 红点取 makePoint 半径 0.018、AB 边长 2.44，半径约 3.4。
+// 四相字母：字色 #c54c52，字号 17。
+// 红点半径约 3.4。
 export const TAG_INK = '#c54c52';
 const TAG_FONT = 17;
 const TAG_DOT = 3.4;
@@ -180,7 +180,7 @@ export function labelBoard() {
   };
 }
 
-// 原站教材图是正交相机。AB 边长 2.44、温度轴 ×2.35，这里边长是 1，按这个比例收。
+// 正交相机。温度轴与 AB 边长之比 2.35 : 2.44。
 // 视线从 C 侧看过来，目标在成分三角形重心、高度 0.5。取景框住三角柱的几个锚点。
 export function createTernaryView(container) {
   const [tx, ty] = toXY([1 / 3, 1 / 3, 1 / 3]);
@@ -200,7 +200,7 @@ export function createTernaryView(container) {
   });
 }
 
-// matterviz 的 0.9 / 0.8 / 0.375 把青色饱和度抬到 0.73，比原站 0.41 暗。校准到原站这三盏。
+// 三盏灯的强度。光太强会把青色饱和度抬得过高。
 function ternaryLights() {
   const hemi = new THREE.HemisphereLight(0xffffff, 0xb8c5cb, 1.55);
   const key = new THREE.DirectionalLight(0xffffff, 2.05);

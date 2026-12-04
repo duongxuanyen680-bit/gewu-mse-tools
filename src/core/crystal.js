@@ -3,7 +3,7 @@ import {
 } from './geom.js';
 
 const IDEAL_CA = Math.sqrt(8 / 3);
-// 原站把六方轴比画成 1.6。课本 2.1.2 的间距公式把 c 当作已知量，不指定这个数。
+// 六方晶胞画图用轴比 1.6。课本 2.1.2 的间距公式把 c 当作已知量，不指定这个数。
 export const SITE_COVER_A = 1.6;
 const CUT_EPS = 1e-7;
 

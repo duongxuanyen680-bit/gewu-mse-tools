@@ -10,7 +10,7 @@ Interactive Materials Science Fundamentals (材料科学基础) teaching site. P
 - History was restarted on GitHub on 2026-11-30 (cleaned import). The pre-import local history is kept only in the local branch `backup/local-master-20261201`; it shares no ancestor with `main`, so never merge or rebase across it.
 - Local session: `git pull --ff-only` before starting work; every release commit is pushed (see Release flow), so GitHub and production never drift apart.
 - Cloud session: work on a `claude/*` branch and open a PR into `main`. Cloud sessions don't deploy, don't rewrite `qa/verify-baseline/` (baselines are shot on the maintainer's Windows fonts) and don't edit `changelog.js`; those happen locally through the Release flow after the PR is merged and pulled.
-- Local-only files (gitignored, absent in cloud sessions): `SPEC.md`, `SPEC-DEEP.md`, `REVIEW-827.md`, `FIXLIST.md`, `PRODUCT.md`, `REQUIREMENTS-ACCURACY.md`, `PROMO-30S.md`, the `qa/*-check.md` notes, `.cursor/skills/verify-mse-tools/`, `.impeccable/`, `.claude/`. Never commit them: the repo is public and some are textbook-derived.
+- Local-only files (gitignored, absent in cloud sessions): `SPEC.md`, `SPEC-DEEP.md`, `REVIEW-827.md`, `PRODUCT.md`, `REQUIREMENTS-ACCURACY.md`, `PROMO-30S.md`, `HOSTING.md` (deploy and handoff notes), `docs/architecture/BACKLOG.md` and `PROGRESS.md` (task pool and governance log), the `qa/*-check.md` notes except `qa/ttt-check.md` (data sources, linked from README), `.cursor/skills/verify-mse-tools/`, `.impeccable/`, `.claude/`. Never commit them: the repo is public and some are textbook-derived.
 
 ## Commands
 
@@ -23,7 +23,7 @@ npx vitest run src/core/fec.test.js        # single file
 npx vitest run src/core/fec.test.js -t "共析"   # single test by name
 npm run build               # -> dist/ (public/_headers copied in)
 npm run audit               # long ternary audit (5151-point grid, ~2.5 min); skipped under `npm test`
-node run-audit.mjs [--json out.json]       # print ternary audit counts (baseline in AUDIT-BASELINE.md)
+node run-audit.mjs [--json out.json]       # print ternary audit counts (budgets in src/core/ternary-audit.test.js)
 npm run verify              # pixel regression vs qa/verify-baseline/ on 127.0.0.1:5260 (Playwright + local Chrome)
 npm run verify -- --only crystal           # one module: crystal stereo fe-c structures lattice dislocation ternary ttt shell
 npm run verify -- --update                 # rewrite only the failing/missing baselines (refuses while src is dirty) — only after a confirmed change
@@ -58,7 +58,7 @@ Antigravity works in its own worktree `E:\gewu-mse-tools-ag` on `ag/*` branches;
 
 ## Architecture
 
-The layer map, module list and design decisions live in `docs/architecture/` (`MAP.md`, `ADR.md`, `BACKLOG.md`, `PROGRESS.md`); read `MAP.md` before structural changes and record new decisions in `ADR.md`. In short:
+The layer map and design decisions live in `docs/architecture/` (`MAP.md`, `ADR.md`; the local-only `BACKLOG.md` and `PROGRESS.md` hold the task pool and log); read `MAP.md` before structural changes and record new decisions in `ADR.md`. In short:
 
 - `src/main.js` — shell: hash routing, ←/→ module switching (not while an input is focused), theme toggle, PNG export. `src/registry.js` is the single module list (hash → lazy `import()`); `src/launch.js` is the launch page. Each module exports `mount(stage, side, { themeNow })` and the shell disposes the previous one on switch.
 - `src/core/*.js` — pure, render-independent computation. Most unit tests live here. Keep logic here, not in modules. `src/core/ternary.js` is the public interface over the split `ternary-*.js` files; horizontal/vertical sections, projection and 3D all read the same `regionAt` table. `ternary-audit.js` is a consistency checker and must not end up in the build output.
@@ -79,4 +79,4 @@ The layer map, module list and design decisions live in `docs/architecture/` (`M
 
 ## Reference docs
 
-In the repo: `README.md`, `HOSTING.md`, `DESIGN.md`, `AUDIT-BASELINE.md`, `docs/architecture/`. Local only (see above): `SPEC.md` / `SPEC-DEEP.md` (module specs), `REVIEW-827.md` (textbook-checked corrections; overrides the specs where they conflict), `FIXLIST.md` (user-reported fix backlog), `qa/*-check.md` (per-module verification notes).
+In the repo: `README.md`, `DESIGN.md`, `docs/architecture/MAP.md`, `ADR.md`. Local only (see above): `HOSTING.md`, `BACKLOG.md`, `PROGRESS.md`, `SPEC.md` / `SPEC-DEEP.md` (module specs), `REVIEW-827.md` (textbook-checked corrections; overrides the specs where they conflict), `qa/*-check.md` (per-module verification notes).

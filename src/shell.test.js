@@ -60,7 +60,7 @@ beforeEach(() => {
 });
 
 describe('外壳导航', () => {
-  it('八个模块：前七个按原站顺序，奥氏体转变排最后，没有周边领取', () => {
+  it('八个模块：前七个顺序固定，奥氏体转变排最后，没有周边领取', () => {
     expect(MODULES.map((m) => m.hash)).toEqual([
       'crystal', 'stereo', 'fe-c', 'structures', 'lattice', 'dislocation', 'ternary', 'ttt',
     ]);

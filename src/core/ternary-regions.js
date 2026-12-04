@@ -260,7 +260,7 @@ function valleyAt(spec, key, T) {
   return mixPoint(edge.e, spec.E, (edge.t - T) / (edge.t - spec.te));
 }
 
-// 中点弓高 / 温差。原站 A–B 垂直截面左支 0.175、右支 0.15–0.16，取 0.17。k < 0.25 才单调。
+// 中点弓高 / 温差，取 0.17。k < 0.25 才单调。
 // shortcut: 三条二元边共用一个 k，只量过 A–B。B–C、C–A 弓高差过 0.03 再分开。
 const LIQUIDUS_BOW = 0.17;
 

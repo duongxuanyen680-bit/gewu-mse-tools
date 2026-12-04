@@ -2,7 +2,7 @@
 import { clearMemos, memo } from './memo.js';
 import { ISO_MELT_DEFAULT, nextIsoMelt } from './ternary-iso.js';
 
-// 原站预设和四相温度。谷线以上的形状仍用原来 0.50–0.65 那套公式，先换算再代入。
+// 预设和四相温度。谷线以上的形状仍用原来 0.50–0.65 那套公式，先换算再代入。
 const INSOL_TE = 0.28;
 const LIM_TE = 0.32;
 

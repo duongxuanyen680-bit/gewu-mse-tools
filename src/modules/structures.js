@@ -69,7 +69,7 @@ export function atomRadius(id, el) {
   return (ION_RADII_IN[id]?.[el] ?? ION_RADII[el]) * ION_SCALE;
 }
 
-// 埃制显示尺度。金刚石按课本键长 0.154 nm 换算。其余 a 课本多半没给，只用来和原站一样大，不写进侧栏。
+// 埃制显示尺度。金刚石按课本键长 0.154 nm 换算。其余 a 课本多半没给，只用来定显示大小，不写进侧栏。
 const SCALE = {
   diamond: 3.55648,
   graphite: 10,

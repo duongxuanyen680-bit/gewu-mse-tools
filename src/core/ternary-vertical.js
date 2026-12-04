@@ -751,7 +751,7 @@ export function spaceSelection(names, current) {
   return order[0] || null;
 }
 
-// 原站底边和网格是 #78909c、不透明度 0.48。三角熔点竖线是字色、0.45。没有顶面，也没有通到 T=1 的棱柱。
+// 底边和网格是 #78909c、不透明度 0.48。三角熔点竖线是字色、0.45。没有顶面，也没有通到 T=1 的棱柱。
 export function spaceFrameLines(model) {
   const corners = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
   const floor = [];

@@ -1,7 +1,7 @@
 // 三元图的配色和线型：相区填色、截面描边、图例线样式。
 import { parseColor } from './color.js';
 
-// 原站 ternary-textbook-models.js 的 PHASES。亮暗同一套色。
+// 三元相色。亮暗同一套色。
 // 四相反应带用四相平面那一个色。
 const TERNARY_FILL = {
   L: '#94a9ba',
@@ -20,7 +20,7 @@ const TERNARY_FILL = {
   'α+β+γ': '#8c627a',
   'L+α+β+γ': '#c54c52',
 };
-// 原站 ternary-phase.js，教材图 curvedLiquidus。取样原样，测试锁住。
+// 各相区填充透明度，测试锁住。
 export const TERNARY_ALPHA = {
   liquidus: 0.78,
   liquidusSelected: 0.94,
@@ -46,7 +46,7 @@ export const TERNARY_STAGE = { light: '#fbfaf6', dark: '#1a1c20' };
 export const TERNARY_INK = { light: '#25282d', dark: '#f1f3f5' };
 export const TERNARY_GRID = { light: '#78909c', dark: '#46586e' };
 
-// 原站垂直截面的灰面：字色 0.13 叠在舞台底上。亮 #263238，暗 #d7e3ed。
+// 垂直截面的灰面：字色 0.13 叠在舞台底上。亮 #263238，暗 #d7e3ed。
 export function verticalPlaneColor(theme) {
   const ink = theme === 'dark' ? [0xd7, 0xe3, 0xed] : [0x26, 0x32, 0x38];
   const stage = parseColor(TERNARY_STAGE[theme]);

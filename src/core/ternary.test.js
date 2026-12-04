@@ -88,7 +88,7 @@ describe('三元相图', () => {
     const w = weightsFromPercent(30, 10, 60);
     const [x, y] = toXY(w);
     expect(Math.abs(x - 0.4)).toBeLessThan(1e-12);
-    // 原站 A 在上、C 在下。y 用 (1-c)·√3/2，不再是 c·√3/2。
+    // A、B 在上，C 在下。y 用 (1-c)·√3/2，不再是 c·√3/2。
     expect(Math.abs(y - 0.346410)).toBeLessThan(5e-7);
     const topA = toXY([1, 0, 0]);
     const topB = toXY([0, 1, 0]);
@@ -187,7 +187,7 @@ describe('三元相图', () => {
     const alloy = [0.7, 0.2, 0.1];
     expect(regionAt(model, alloy, 0.85).name).toBe('L');
     expect(regionAt(model, alloy, 0.554).name).toBe('L+α');
-    // 0.413 和 0.32 落在原站温度轴的谷线上，对应原来 0.60 和 0.53 的杠杆。
+    // 0.413 和 0.32 落在温度轴的谷线上，对应原来 0.60 和 0.53 的杠杆。
     const onValley = 0.28 + (0.1 / 0.15) * 0.2;
     expect(regionAt(model, alloy, onValley).name).toBe('L+α');
     expect(regionAt(model, alloy, 0.32).name).toBe('L+α+β');
@@ -493,7 +493,7 @@ describe('三元相图', () => {
     }
   });
 
-  it('相色和透明度照原站源码，字和底对比度至少 4.5', () => {
+  it('相色和透明度固定，字和底对比度至少 4.5', () => {
     expect(ternaryFill('α')).toBe('#219e8f');
     expect(ternaryFill('L')).toBe('#94a9ba');
     expect(ternaryFill('L+α+β+γ')).toBe('#c54c52');
@@ -565,7 +565,7 @@ describe('三元相图', () => {
   });
 
   it('垂直截面按灰面加相界画，五个模型的截面线里没有底色、越界色和跳档', () => {
-    // 原站独立垂直截面是字色 0.13 的灰面，上面只描相区交线，不按相区铺色。
+    // 独立垂直截面是字色 0.13 的灰面，上面只描相区交线，不按相区铺色。
     // 第十、十一轮用带状采样再 padSeal 封口。补丁会涂出界，固定 B=10% 仍留白。
     // 这里按像素中心问 regionAt。离相界 2px 以外不能画到相色线。相界 2px 以内要有线。
     // 页面底色有没有露出来，这个栅格没有颜色，改在截图里数。
@@ -928,7 +928,7 @@ describe('三元相图', () => {
 
   it('垂直截面折线没有碎线和小环', () => {
     // 相界是切线和 horizontal 多边形的交点。短于 8px 的碎线、两端重合的小环在这里不过。
-    // 发夹、折返、锯齿和原站条数还跟着冷却顶点走，这轮不锁。
+    // 发夹、折返、锯齿和条数还跟着冷却顶点走，这轮不锁。
     const plotW = 460;
     const plotH = 500;
     const cuts = [

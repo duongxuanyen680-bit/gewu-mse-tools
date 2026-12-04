@@ -336,7 +336,7 @@ describe('极射投影', () => {
     expect(miss * SPHERE_RADIUS).toBeLessThan(0.02);
   });
 
-  it('默认相机沿原站方向，距离随画幅收进参考球', () => {
+  it('默认相机方向固定，距离随画幅收进参考球', () => {
     expect(CAMERA_HOME[0]).toBeCloseTo(0.82, 5);
     expect(CAMERA_HOME[1]).toBeCloseTo(-1, 5);
     expect(CAMERA_HOME[2]).toBeCloseTo(0.58, 5);

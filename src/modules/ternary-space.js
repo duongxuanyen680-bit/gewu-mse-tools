@@ -199,7 +199,7 @@ export function spacePainter({ state, view, stage, badge, legend, side }) {
     const shells = phaseVolumes(model);
     const names = [];
     for (const shell of shells) if (!names.includes(shell.name)) names.push(shell.name);
-    // 原站列表末项是纯 L。液相顶点每档都变，接不成壳，不占体积。点选只改列表和状态栏。
+    // 列表末项是纯 L。液相顶点每档都变，接不成壳，不占体积。点选只改列表和状态栏。
     if (!names.includes('L')) names.push('L');
     if (!names.includes(state.selected)) state.selected = spaceSelection(names, null);
     state.spaceNames = names;

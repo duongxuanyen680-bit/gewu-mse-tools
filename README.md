@@ -223,7 +223,7 @@ src/
 | `npm run dev` | 启动本地开发服务器 |
 | `npm run lint` | ESLint：分层约束、未定义标识符、无用导入 |
 | `npm test` | 单元测试与架构约束（CI 也跑这一步） |
-| `npm run audit` | 三元相图全量审计，耗时数分钟，基线见 [`AUDIT-BASELINE.md`](AUDIT-BASELINE.md) |
+| `npm run audit` | 三元相图全量审计，耗时数分钟，各模型问题条数只减不增（预算在 `src/core/ternary-audit.test.js`） |
 | `npm run verify` | 截图回归：启动开发服务器，用本机 Chrome 截图并与 `qa/verify-baseline/` 逐像素比较 |
 | `npm run ab -- <脚本>` | 重构前后对照：逐步比较两个提交下的页面 HTML，说明见 `qa/refactor-ab.mjs` 开头 |
 | `npm run qa` | 把每个模块的亮色和暗色画面存为截图 |
@@ -250,7 +250,7 @@ src/
 - 截图基准只在确认过的合并之后统一重拍。
 - 课本相关的专业判断要有出处；课本原文不放进仓库。
 
-部署与交接流程见 [`HOSTING.md`](HOSTING.md)。
+`npm run build` 的产物 `dist/` 是纯静态文件，放到任何静态托管都能用。线上站点由维护者部署在 Cloudflare Pages。
 
 ## 许可证
 

@@ -725,7 +725,7 @@ export function auditModel(model, opts = {}) {
   return { model: model.id, issues, stats };
 }
 
-// 基线表（AUDIT-BASELINE.md）只收这五个。匀晶的审计在 ternary-iso.test.js。
+// 基线预算在 ternary-audit.test.js，不含匀晶。匀晶的审计在 ternary-iso.test.js。
 export function auditAll(opts = {}) {
   const api = apiOf(opts);
   return (opts.models || api.MODELS.filter((model) => model.id !== 'isomorph')).map((model) => auditModel(model, { ...opts, stats: {} }));

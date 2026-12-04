@@ -149,3 +149,4 @@ export async function mount(stage, side) {
   stage.appendChild(box);
   return { destroy() {} };
 }
+// probe

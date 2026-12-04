@@ -42,6 +42,8 @@ describe('立体图温度轴', () => {
       const marks = featureMarks(modelById(id));
       const axis = tempAxisLayout(marks);
       expect(axis.line).toEqual([[ax, ay, 0], [ax, ay, 1]]);
+      // TA 标签画在 A 顶点 TA+0.055 处；轴标签不能和它挤在同一高度。
+      for (const l of axis.labels) expect(Math.abs(l.z - (marks.A + 0.055)), `${id} ${l.text} 与 TA 同高`).toBeGreaterThan(0.08);
       for (const t of axis.ticks) expect(t.a.slice(0, 2)).toEqual([ax, ay]);
       for (const l of axis.labels) {
         expect(Math.abs(l.x - ax), `${id} ${l.text}`).toBeLessThan(0.12);

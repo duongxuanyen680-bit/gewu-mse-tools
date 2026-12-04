@@ -396,7 +396,7 @@ export function spacePainter({ state, view, stage, badge, legend, side }) {
     );
     axisLines.renderOrder = 7;
     root.add(axisLines);
-    const axisLabelInk = { low: cssVar('--muted'), special: markColor, title: axisInk };
+    const axisLabelInk = { low: cssVar('--muted'), special: markColor };
     for (const l of axis.labels) labelAt(l.text, l.x, l.y, l.z, axisLabelInk[l.role], 0.18);
     for (const [name, w, t] of [['A', [1, 0, 0], marks.A], ['B', [0, 1, 0], marks.B], ['C', [0, 0, 1], marks.C]]) {
       const [x, y] = toXY(w);

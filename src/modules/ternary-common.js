@@ -64,7 +64,7 @@ export function tempAxisLayout(marks) {
     ticks.push(tick(marks.special, 0.045));
     labels.push({ text: marks.specialLabel, x: lx, y, z: marks.special, role: 'special' });
   }
-  labels.push({ text: 'T', x: lx, y, z: 1, role: 'title' });
+  // 不另写轴名 T：轴顶正是 TA 标签的位置，两者并排读成「T TA」；低温、TE、TA 已说明这是温度轴。
   return { line: [[x, y, 0], [x, y, 1]], ticks, labels };
 }
 

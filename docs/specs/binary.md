@@ -1,6 +1,6 @@
 # 二元相图模块规格（草案）
 
-状态：待维护者确认（issue #6）。本文只定规格，不含代码。
+状态：维护者已审（issue #6），§7 列出已定和待定事项。本文只定规格，不含代码。
 
 ## 1. 教学目标
 
@@ -31,17 +31,19 @@
 | 共晶 | L、α、β | L → α + β | 做 |
 | 包晶 | L、α、β | L + α → β | 做 |
 
-偏晶、合晶、共析、含中间相的组合图不做（见 §6）。
+默认打开共晶。偏晶、合晶、共析、含中间相的组合图不做（见 §6）。
 
-### 2.2 示意模型和真实合金分开
+### 2.2 第一版只做 A-B 示意模型
 
-| | 示意模型（默认） | 真实合金（可选，见 §7） |
-| --- | --- | --- |
-| 组元 | A、B | 具体元素 |
-| 成分轴 | w(B) / %，0–100 | 同左 |
-| 温度轴 | 无量纲或取整数 °C | 数据源给的 °C |
-| 相界 | 特征点之间用简单曲线（直线或二次曲线）连接 | 按数据源的特征点，中间仍是插值，界面注明“示意连线” |
-| 目的 | 讲清规律，数值好算 | 让学生见到一组真实的数 |
+| 项 | 取法 |
+| --- | --- |
+| 组元 | A、B |
+| 成分轴 | w(B) / %，0–100 |
+| 温度轴 | 取整数 °C |
+| 相界 | 特征点之间用简单曲线（直线或二次曲线）连接 |
+| 目的 | 讲清规律，数值好算 |
+
+真实合金另开 issue，不在本模块第一版：共晶以后用 NIST 的 Pb-Sn 数据；包晶先在界面上链接到铁碳模块（1495 °C 包晶）；匀晶等找到能核对的公开数据再加。
 
 示意模型的特征点由本项目自定，取整，便于手算核对。建议值：
 
@@ -59,26 +61,26 @@
 | DoITPoMS：共晶反应 | https://www.doitpoms.ac.uk/tlplib/phase-diagrams/phasediags2.php | 共晶组织、亚/过共晶的说明 | 页面可开；示例为 Cu-Al、Al-Si 等，不含 Pb-Sn 数值 |
 | DoITPoMS：包晶反应 | https://www.doitpoms.ac.uk/tlplib/phase-diagrams/phasediags3.php | 包晶转变、慢冷才能完成 | 页面可开；示例为 Cu-Sn，未给包晶点数值 |
 | DoITPoMS：凝固与溶质 | https://www.doitpoms.ac.uk/tlplib/solidification_alloys/index.php | 非平衡凝固背景（本期不做，仅备查） | 页面可开 |
-| NIST 焊料相图：Pb-Sn | https://www.metallurgy.nist.gov/phase/solder/pbsn.html | 共晶真实合金 | 共晶 182.2 °C；液相 62.13% Sn；(Pb) 极限 18.91% Sn；(Sn) 极限 3.41% Pb（质量分数，计算相图） |
-| NIST 焊料相图：Ag-Cu | https://www.metallurgy.nist.gov/phase/solder/agcu.html | 共晶真实合金备选 | 共晶 779.1 °C；液相 28.41% Cu；(Ag) 极限 8.27% Cu；(Cu) 极限 7.47% Ag（质量分数，计算相图） |
+| NIST 焊料相图：Pb-Sn | https://www.metallurgy.nist.gov/phase/solder/pbsn.html | 后续真实合金 issue 的共晶数据 | 共晶 182.2 °C；液相 62.13% Sn；(Pb) 极限 18.91% Sn；(Sn) 极限 3.41% Pb（质量分数，计算相图） |
+| NIST 焊料相图：Ag-Cu | https://www.metallurgy.nist.gov/phase/solder/agcu.html | 共晶备选，仅备查 | 共晶 779.1 °C；液相 28.41% Cu；(Ag) 极限 8.27% Cu；(Cu) 极限 7.47% Ag（质量分数，计算相图） |
 | Ag-Pt 相图复核论文摘要 | https://www.osti.gov/biblio/1533457 | 说明 Ag-Pt 包晶数据有争议 | 摘要可开；指出现行 Ag-Pt 相图存疑，不宜作为包晶真实合金 |
 
-缺口：
+缺口（留给后续真实合金 issue）：
 
-- **匀晶真实合金（Cu-Ni）**：未找到能打开并核对数值的公开页面。找到的课程讲义 PDF 取不出文字或被拒访。暂不定数，列入 §7。
-- **包晶真实合金**：Ag-Pt 有争议；DoITPoMS 的 Cu-Sn 示例未给数值。铁碳模块已有真实的包晶（1495 °C），可在本模块里链接过去。列入 §7。
+- **匀晶真实合金（Cu-Ni）**：未找到能打开并核对数值的公开页面。找到的课程讲义 PDF 取不出文字或被拒访。暂不定数。
+- **包晶真实合金**：Ag-Pt 有争议；DoITPoMS 的 Cu-Sn 示例未给数值。铁碳模块已有真实的包晶（1495 °C），第一版在本模块里链接过去。
 - DoITPoMS 内容按 CC BY-NC-SA 4.0 发布。本模块只引用其结论和 URL，不复制文字、图片、代码。
 
 ## 3. 交互与读数
 
-版式沿用铁碳模块：左侧画布是 SVG 相图，右侧侧栏是控件和读数。界面、文案原创。
+版式沿用铁碳模块：左侧侧栏是控件和读数，右侧画面是 SVG 相图。界面、文案原创。
 
 ### 3.1 侧栏（自上而下）
 
 | 区块 | 内容 | 对应铁碳模块 |
 | --- | --- | --- |
 | 标题 | 二元相图 | `<h2>` |
-| 类型切换 | 三段按钮：匀晶 / 共晶 / 包晶 | `#mode` 的 `.seg` |
+| 类型切换 | 三段按钮：匀晶 / 共晶 / 包晶，默认共晶 | `#mode` 的 `.seg` |
 | 显示切换 | 两段按钮：按相 / 按组织（匀晶只有“按相”，按钮置灰） | `#mode` |
 | 成分 | 数字框 + 滑条，w(B) / %，0–100，步长 0.1 | `#w` + `#slider` |
 | 温度 | 滑条 + 读数，范围随类型 | `#temp` + `#temp-out` |
@@ -126,11 +128,11 @@
 | 代码 | 位置 | 怎么用 |
 | --- | --- | --- |
 | `svgEl` | `src/svg.js` | 直接用 |
-| `plotFrame` | `src/core/fec.js` 的 `plotFrame(x0, y0, x1, y1)` | **不能直接用**：内部写死了 `CEM`、`T_MAX`、`T_MIN`。见 §7 问题 3 |
+| `plotFrame` | `src/core/fec.js` 的 `plotFrame(x0, y0, x1, y1)` | 改成带量程参数的通用函数，铁碳和二元共用，不在 binary 里复制。例如 `plotFrame(x0, y0, x1, y1, { cMax = CEM, tMax = T_MAX, tMin = T_MIN } = {})`：缺省值保持铁碳现有调用不变，二元传自己的量程。要改 `src/core/fec.js`，改后跑 `npm run verify -- --only fe-c`，铁碳画面应无变化 |
 | `inside`（多边形命中） | `src/core/fec.js` 的 `inside(poly, c, t)` | 与成分、温度量纲无关，可直接 import |
 | 杠杆 | `src/core/fec.js` 的 `tieLine`（两端成分 + 分数）和 `leverPercents`（取一位小数且两项和为 100） | `leverPercents` 可直接 import；`tieLine` 依赖铁碳的 `TIE` 表，在 binary 里按同样写法重写 |
 | 三元杠杆 | `src/core/ternary-geometry.js` 的 `lever` | 三维重心坐标，二元用不上 |
-| 读数小件 | `src/modules/fec.js` 的 `barBlock`、`fmt` | 未导出；binary 里写同样的小函数，或由维护者决定提到共享文件 |
+| 读数小件 | `src/modules/fec.js` 的 `barBlock`、`fmt` | 未导出；第一版在 `src/modules/binary.js` 里重写，不提到共享文件 |
 | 工具按钮 | `src/ui.js` 的 `tool`、`stageTools` | 直接用 |
 | 导出 PNG | `src/export.js` | 外壳统一处理，模块不用管 |
 | 配色 | `src/core/palette.js` 的 `FEC_FILL` 写法 | 新增 `BINARY_FILL` 亮/暗两套，需改 `palette.js`（见 §4.3） |
@@ -148,7 +150,7 @@
 | `src/shell.test.js` | 模块 hash 列表加 `binary` |
 | `qa/verify/verify.mjs` | `MODULES` 加 `binary`，阈值表加一项，新增截图条目 |
 
-另外可能要碰：`src/core/palette.js`（相区填色）、`docs/architecture/MAP.md`（模块表加一行）、`src/architecture.test.js` 不用改，但它会检查新模块在 `styles.css` 里有 `--heat`、在 `marks.js` 有标志、persona 不重名。实现 issue 的文件清单需把这些写全。
+另外要碰：`src/core/fec.js`（`plotFrame` 加量程参数，见 §4.2）。可能要碰：`src/core/palette.js`（相区填色）、`docs/architecture/MAP.md`（模块表加一行）、`src/architecture.test.js` 不用改，但它会检查新模块在 `styles.css` 里有 `--heat`、在 `marks.js` 有标志、persona 不重名。实现 issue 的文件清单需把这些写全。
 
 ## 5. 测试与 verify 截图计划
 
@@ -169,14 +171,15 @@
 
 | id | 状态 |
 | --- | --- |
-| `binary-light` | 默认（匀晶，默认成分温度），亮色 |
+| `binary-light` | 默认（共晶，默认成分温度），亮色 |
 | `binary-dark` | 同上，暗色 |
-| `binary-eutectic` | 共晶，亚共晶成分，光标在两相区 |
+| `binary-eutectic` | 共晶，过共晶成分，光标在 L+β 区 |
+| `binary-isomorphous` | 匀晶，光标在 L+α 区 |
 | `binary-eutectic-line` | 共晶，光标正好在共晶线上 |
 | `binary-peritectic` | 包晶，光标在 L+α 区 |
 | `binary-structure` | 共晶，按组织 |
 
-基准图由维护者在发布时拍。启动页 `shell` 截图会因多一个模块而变化，届时一并更新。
+`plotFrame` 改动后 fe-c 截图预期不变，verify 里 fe-c 应全部通过。基准图由维护者在发布时拍。启动页 `shell` 截图会因多一个模块而变化，届时一并更新。
 
 ## 6. 不做的事
 
@@ -188,14 +191,23 @@
 - 不做用户自定义特征点。
 - 不复制任何网站或课本的图、文字、代码。
 
-## 7. 需要维护者决定的问题
+## 7. 维护者决定
 
-| # | 问题 | 建议 |
+### 已定
+
+| # | 事项 | 结论 |
 | --- | --- | --- |
-| 1 | 是否加“真实合金”档，还是只用 A-B 示意模型？ | 第一版只做示意模型；真实合金另开 issue |
-| 2 | 真实合金选哪几种？共晶有 NIST 数据（Pb-Sn 或 Ag-Cu）；匀晶 Cu-Ni 和包晶暂无已核对的公开数据 | 共晶用 Pb-Sn；匀晶、包晶等找到可核对来源再加，包晶先链接到铁碳模块 |
-| 3 | `plotFrame` 写死了铁碳常量。改成带量程参数的通用函数需要改 `src/core/fec.js`（铁碳的文件）；或者 binary 自己写一份 | binary 自己写一份（约 10 行），不动铁碳 |
-| 4 | `barBlock`、`fmt` 是否提到共享文件（如 `src/ui.js`） | 先在 binary 里重写，等第三个模块用到再提 |
-| 5 | §2.2 示意模型的特征点取值是否合适 | 请维护者对照课本相图一章的示意图确认数量级和形状 |
-| 6 | 共晶“按组织”是否第一版就做 | 做：相组成与组织组成的区别是本模块的重点 |
-| 7 | 模块 hash、persona、term（铭牌人名代号只能用 Gewu Serif 子集里的字） | hash 用 `binary`；persona、term 由维护者定 |
+| 1 | 示意模型还是真实合金 | 第一版只做 A-B 示意模型；真实合金另开 issue |
+| 2 | 真实合金选哪几种 | 后续 issue：共晶用 NIST Pb-Sn；包晶先链接铁碳模块 |
+| 3 | `plotFrame` | 改成带量程参数的通用函数，铁碳和二元共用；实现时改 `src/core/fec.js`，跑 fe-c verify 确认画面不变 |
+| 4 | `barBlock`、`fmt` | 先在二元模块里重写 |
+| 5 | 共晶「按组织」 | 第一版就做 |
+| 6 | 默认类型 | 共晶；默认截图 `binary-light/dark` 也是共晶 |
+| 7 | 模块 hash | `binary` |
+
+### 待定
+
+| # | 事项 | 说明 |
+| --- | --- | --- |
+| 8 | §2.2 示意模型特征点取值 | 请维护者对照课本相图一章的示意图确认数量级和形状 |
+| 9 | 铭牌 persona、term | 人名代号只能用 Gewu Serif 子集里的字 |

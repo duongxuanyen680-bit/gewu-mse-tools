@@ -52,6 +52,22 @@ export function featureInk() {
   return cssVar('--ink-soft');
 }
 
+// 立体图温度轴就是 A 竖棱（0→1）：每 0.1 一道短刻度，低温、特殊温度和顶端加长；刻度朝棱柱外（−x）伸，标签挨在刻度外端。
+export function tempAxisLayout(marks) {
+  const [x, y] = toXY([1, 0, 0]);
+  const tick = (z, len) => ({ a: [x, y, z], b: [x - len, y, z] });
+  const ticks = [];
+  for (let i = 0; i <= 10; i += 1) ticks.push(tick(i / 10, i % 10 ? 0.02 : 0.045));
+  const lx = x - 0.09;
+  const labels = [{ text: '低温', x: lx - 0.02, y, z: 0, role: 'low' }];
+  if (marks.specialLabel) {
+    ticks.push(tick(marks.special, 0.045));
+    labels.push({ text: marks.specialLabel, x: lx, y, z: marks.special, role: 'special' });
+  }
+  // 不另写轴名 T：轴顶正是 TA 标签的位置，两者并排读成「T TA」；低温、TE、TA 已说明这是温度轴。
+  return { line: [[x, y, 0], [x, y, 1]], ticks, labels };
+}
+
 export function directionColor() {
   return cssVar('--direction');
 }

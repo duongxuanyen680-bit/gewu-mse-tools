@@ -22,7 +22,7 @@ import { isoButterfly, isoLiquidus, isoSolidus } from '../core/ternary-iso.js';
 import { disposeTree, lineGeom, meshArrow } from '../scene.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cssVar, themeNow } from '../theme.js';
-import { TAG_INK, alloyW, cOf, clearPlaneLabel, compArea, cornerInk, currentModel, directionColor, ends, featureInk, gridInk, inkColor, markInk, paintColor, paintOf, ringCentroid, spaceMeta } from './ternary-common.js';
+import { TAG_INK, alloyW, cOf, clearPlaneLabel, compArea, cornerInk, currentModel, directionColor, ends, featureInk, gridInk, inkColor, markInk, paintColor, paintOf, ringCentroid, spaceMeta, tempAxisLayout } from './ternary-common.js';
 export function spacePainter({ state, view, stage, badge, legend, side }) {
   let root = null;
 
@@ -285,10 +285,10 @@ export function spacePainter({ state, view, stage, badge, legend, side }) {
     for (const valley of model.lines) addArrow(valley.from, valley.to, valley.zFrom ?? te, valley.zTo ?? te, dir);
     if (state.vcut) drawVerticalPlane(model, dir);
     const ay = toXY([1, 0, 0])[1];
-    labelAt('A', -0.08, ay + 0.06, 0.02, cornerInk('A'), 0.24);
+    labelAt('A', -0.04, ay + 0.04, -0.07, cornerInk('A'), 0.24);
     labelAt('B', 1.08, ay + 0.06, 0.02, cornerInk('B'), 0.24);
     labelAt('C', 0.5, -0.12, 0.02, cornerInk('C'), 0.24);
-    drawSpaceMarks(model, dir, ay);
+    drawSpaceMarks(model, dir);
     if (model.id === 'isomorph') {
       state.isoDynGroup = new THREE.Group();
       root.add(state.isoDynGroup);
@@ -357,10 +357,9 @@ export function spacePainter({ state, view, stage, badge, legend, side }) {
   }
 
   // 立体图的温度轴标注、组元熔点拖动柄和特征点。没有特征点的模型不画。
-  function drawSpaceMarks(model, dir, ay) {
+  function drawSpaceMarks(model, dir) {
     const marks = featureMarks(model);
     if (!marks) return;
-    const lx = -0.18;
     const axisInk = featureInk();
     const markColor = markInk();
     const planeColor = cssVar('--plane');
@@ -390,9 +389,15 @@ export function spacePainter({ state, view, stage, badge, legend, side }) {
     root.add(halo);
     state.dragHalo = halo;
 
-    labelAt('低温', lx, ay, 0.02, cssVar('--muted'), 0.18);
-    if (marks.specialLabel) labelAt(marks.specialLabel, lx, ay, marks.special, markColor, 0.18);
-    labelAt('T', lx, ay, 1.02, axisInk, 0.18);
+    const axis = tempAxisLayout(marks);
+    const axisLines = new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints([axis.line, ...axis.ticks.map((t) => [t.a, t.b])].flat().map((p) => new THREE.Vector3(...p))),
+      new THREE.LineBasicMaterial({ color: axisInk, transparent: true, opacity: 0.8, depthWrite: false }),
+    );
+    axisLines.renderOrder = 7;
+    root.add(axisLines);
+    const axisLabelInk = { low: cssVar('--muted'), special: markColor };
+    for (const l of axis.labels) labelAt(l.text, l.x, l.y, l.z, axisLabelInk[l.role], 0.18);
     for (const [name, w, t] of [['A', [1, 0, 0], marks.A], ['B', [0, 1, 0], marks.B], ['C', [0, 0, 1], marks.C]]) {
       const [x, y] = toXY(w);
       addDragHandle(name, x, y, t, planeColor, 0.018);

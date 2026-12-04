@@ -29,7 +29,7 @@ GitHub Actions (`.github/workflows/check.yml`) runs lint + test + build on every
 
 - **One GitHub issue = one task = one PR into `main`.** Issues follow `.github/ISSUE_TEMPLATE/task.md`: goal, the files the task may touch, done-when, how to verify, which verify modules are expected to change. The PR says `Closes #n` and follows the PR template.
 - **Stay inside the issue's file list.** If the task needs another file, say so in the issue instead of widening the diff. Several tasks run in parallel; disjoint file lists are what keeps them from colliding.
-- **Branch from current `main`** (`claude/<issue>-<slug>` for Claude sessions) and rebase on it before asking for review. Don't merge or deploy; the maintainer reviews, merges and releases.
+- **Branch from current `main`**, named `<agent>/<issue>-<slug>` (e.g. `codex/6-binary-spec`; human contributors use any name), and rebase on it before asking for review. Don't merge or deploy; the maintainer reviews, merges and releases.
 - **Maintainer-only files:** `src/modules/changelog.js` and `qa/verify-baseline/` change only when the maintainer releases. CI (`release-files` job) fails any PR that touches them. Say in the PR which verify modules should look different.
 - **New modules** all touch `registry.js`, `marks.js`, `launch-cloud.js`, `styles.css`, `shell.test.js` and `qa/verify/verify.mjs`, so they merge one at a time; the next one rebases first.
 - **Labels:** `agent:ready` (open to pick up), `agent:working` (taken; the issue says by whom), `needs:maintainer` (waiting for a product or knowledge decision), `mod:<hash>` (module area).

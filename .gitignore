@@ -9,33 +9,10 @@ decisions.tsv
 *.zip
 qa/promo/out/
 
-# 本地专用，不进公开仓库（云端会话看不到这些）
+# 本地工具目录和截图输出
 .claude/
 .cursor/
 .impeccable/
-FIXLIST.md
-PRODUCT.md
-PROMO-30S.md
-REQUIREMENTS-ACCURACY.md
-REVIEW-827.md
-SPEC.md
-SPEC-DEEP.md
-铁碳相图组织形貌变化参考图/
 qa/*.png
 qa/*.json
 qa/*.py
-qa/promo/
-qa/shell-baseline/
-qa/shell-locked/
-qa/measure26.mjs
-qa/repro25.mjs
-qa/shoot-*.mjs
-qa/dislocation-check.md
-qa/fec-check.md
-qa/structures-check.md
-qa/ternary-check.md
-qa/knowledge-audit.md
-qa/ternary-section-logic.md
-HOSTING.md
-docs/architecture/BACKLOG.md
-docs/architecture/PROGRESS.md

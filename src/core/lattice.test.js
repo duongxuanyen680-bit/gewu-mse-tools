@@ -49,7 +49,7 @@ describe('点阵读数', () => {
     const along110 = m.rOct.find((s) => s.family === '⟨110⟩');
     near(along100.ratio, 0.154701);
     near(along110.ratio, 0.632993);
-    // REVIEW-827 L1277–1279，ch02 L630。课本表写作 0.154，不取四舍五入的 0.155。
+    // 课本第 2 章。课本表写作 0.154，不取四舍五入的 0.155。
     expect(bccOctahedral100Text(along100.ratio)).toBe('0.154');
     near(m.rTet, 0.290994);
     expect(m.plane).toBe('{110}');

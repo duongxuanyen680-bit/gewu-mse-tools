@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { amounts, modelById } from '../core/ternary.js';
 import { formatCoolingSpan, percentText } from './ternary-common.js';
 
-// REVIEW-827 L1248–1254。insoluble 90/5/5 的 L+α+γ 是 0.2828→0.2800，两位小数都写成 0.28。
+// insoluble 90/5/5 的 L+α+γ 是 0.2828→0.2800，两位小数都写成 0.28。
 describe('冷却顺序温度', () => {
   it('短温度段显示 3 位小数，两端不再挤成同一个数', () => {
     const text = formatCoolingSpan(0.2828, 0.2800);

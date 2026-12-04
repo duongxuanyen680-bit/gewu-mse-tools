@@ -39,8 +39,8 @@ export const TERNARY_ALPHA = {
   grid: 0.48,
 };
 // 绘制值。取样留在 TERNARY_ALPHA。截面填充放到 0.50：邻区色差 7.8→12.2，最差字对比 5.02。
-// 没选中的液相面 0.78→0.3：选中相区更突出，叠在一起的薄片少一些（用户 2026-10-22 定）。其余照取样。
-// 立体图里的垂直切面 0.13→0.26，加边框（用户 2026-11-07：切面不够明显）。
+// 没选中的液相面 0.78→0.3：选中相区更突出，叠在一起的薄片少一些。其余照取样。
+// 立体图里的垂直切面 0.13→0.26，加边框（切面不够明显）。
 export const TERNARY_PAINT = { ...TERNARY_ALPHA, sectionFill: 0.5, liquidus: 0.3, verticalPlane: 0.26 };
 export const TERNARY_STAGE = { light: '#fbfaf6', dark: '#1a1c20' };
 export const TERNARY_INK = { light: '#25282d', dark: '#f1f3f5' };

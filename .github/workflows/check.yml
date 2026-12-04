@@ -21,7 +21,7 @@ jobs:
       - run: npx vite build --logLevel error
       # 截图对照不在这里跑：基准图按维护者本机的字体拍，换机器文字处必然不符。
 
-  # 多 agent 开发：更新日志和截图基准只由总控在发布时改，工作分支的 PR 碰到就失败。
+  # 更新日志和截图基准只由维护者在发布时改，PR 碰到就失败。
   release-files:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -34,4 +34,4 @@ jobs:
           BASE: ${{ github.base_ref }}
         run: |
           hit=$(git diff --name-only "origin/$BASE...HEAD" -- src/modules/changelog.js qa/verify-baseline/)
-          if [ -n "$hit" ]; then echo "这些文件只在总控发布时改，请从 PR 里撤掉："; echo "$hit"; exit 1; fi
+          if [ -n "$hit" ]; then echo "这些文件只由维护者在发布时改，请从 PR 里撤掉："; echo "$hit"; exit 1; fi

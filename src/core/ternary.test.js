@@ -183,7 +183,7 @@ describe('三元相图', () => {
     expect(regionAt(model, [0.2, 0.4, 0.4], 0.8).name).toBe('L');
     expect(regionAt(model, [0.9, 0.05, 0.05], 0.8).name).toBe('L+α');
     expect(polygonArea(isothermsArea(model, 0.8))).toBeLessThan(polygonArea(isothermsArea(model, 0.95)));
-    // 示意合金，ch08 冷却叙述没有给出这组质量分数
+    // 示意合金，课本第 8 章的冷却叙述没有给出这组质量分数
     const alloy = [0.7, 0.2, 0.1];
     expect(regionAt(model, alloy, 0.85).name).toBe('L');
     expect(regionAt(model, alloy, 0.554).name).toBe('L+α');
@@ -423,7 +423,7 @@ describe('三元相图', () => {
     };
     const close = (p, q) => p && q.every((value, index) => Math.abs(p[index] - value) < 1e-9);
     // 推论。顶点数少于 3 只允许 insoluble 的本相角点或对应二元边，其余失败。
-    // REVIEW-827.md「第23轮复核 c8bf374 2026-10-20」（L1364）。ch08 L172、L207、L211、L231，ch07 L318。
+    // 课本第 8 章，课本第 7 章。
     const expectDegenerate = (model, T, row) => {
       const where = `${model.id} ${T} ${row.kind} ${row.name}`;
       expect(model.id, where).toBe('insoluble');
@@ -1307,7 +1307,7 @@ function contactViolations(model, T, n = 60) {
     const pair = [left, right].sort().join('/');
     counts.set(pair, (counts.get(pair) || 0) + 1);
   }
-  // 三相三角形只在顶点碰到单相。顶点在网格上最多算 2 条接触（ch08 第 231 行，图8.13）。
+  // 三相三角形只在顶点碰到单相。顶点在网格上最多算 2 条接触（课本第 8 章，图8.13）。
   return [...counts.entries()].filter(([, n]) => n > 2).map(([pair]) => pair);
 }
 

@@ -320,7 +320,7 @@ function cornerPoly(spec, name, T) {
 function solidAssembly(spec, T) {
   const rows = [];
   if (!spec.tieTe) {
-    // 推论。单相只是角点，两相只是二元边，面积为 0。有面积的小条会盖住整张 α+β+γ。REVIEW-827 L1334。
+    // 推论。单相只是角点，两相只是二元边，面积为 0。有面积的小条会盖住整张 α+β+γ。
     const melt = { α: spec.A, β: spec.B, γ: spec.C };
     const corner = { α: A, β: B, γ: C };
     for (const name of ['α', 'β', 'γ']) {

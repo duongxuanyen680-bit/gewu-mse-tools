@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { weightsFromPercent } from '../core/ternary.js';
 import { bindCompositionFields } from './ternary-common.js';
 
-// REVIEW-827 L1296–1300。三项之和已经是 100 时，不等到失焦就要清掉错误并给出冷却顺序。
+// 三项之和已经是 100 时，不等到失焦就要清掉错误并给出冷却顺序。
 describe('合金和截面输入', () => {
   it('input 防抖后按当前三个框刷新', async () => {
     document.body.innerHTML = `

@@ -10,7 +10,7 @@ labels: agent:ready
 
 ## 允许改的文件
 
-<!-- 逐个列出。需要改别的文件时先在这里留言，不要直接扩大改动。changelog.js 和 qa/verify-baseline/ 只由总控在发布时改。 -->
+<!-- 逐个列出。需要改别的文件时先在这里留言，不要直接扩大改动。changelog.js 和 qa/verify-baseline/ 只由维护者在发布时改。 -->
 
 - 
 

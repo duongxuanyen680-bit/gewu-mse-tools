@@ -480,7 +480,7 @@ export function checkSection(model, opts = {}) {
   const maxSlope = opts.nearHMaxSlope ?? NEAR_H_MAX_SLOPE;
   const planeAt = (w, T) => api.horizontal(model, T).some((r) => r.kind === '四相平面' && inside(w, r.polygon));
   limit(stats, '二元不变温度只放行相应二元边上的线段；仅有 featureMarks.special 或任意特征温度不构成不变反应证据。');
-  // 课本无定量标准，仅作视觉提示。REVIEW-827.md L1165-L1185，ch08 L211、L278。
+  // 课本无定量标准，仅作视觉提示。课本第 8 章。
   limit(stats, '近水平非不变边：课本无定量标准，仅作视觉提示。severity 固定为 info，不计入 failureCount。NEAR_H_MIN_SPAN 与 NEAR_H_MAX_SLOPE 仍可用 nearHMinSpan、nearHMaxSlope 覆盖。');
   limit(stats, '孤立节点检查针对 verticalSection 公开的单点线；未导出或被绘图层过滤的节点无法检查。');
   stats.invariantEvents = events;
@@ -504,7 +504,7 @@ export function checkSection(model, opts = {}) {
         const T = (a[1] + b[1]) / 2;
         if (Math.abs(T) <= TOLERANCES.temperature || Math.abs(T - 1) <= TOLERANCES.temperature) continue;
         const ends = [a, b].map(([s]) => between(p1, p2, s));
-        // Long strict horizontals may come only from a binary three-phase edge or the four-phase plane. REVIEW-827.md L1186-L1187, ch07 L222, ch08 L278.
+        // Long strict horizontals may come only from a binary three-phase edge or the four-phase plane (textbook ch. 7-8).
         const allowed = events.some((e) => Math.abs(e.T - T) <= TOLERANCES.temperature && (e.edge == null || ends.every((w) => Math.abs(w[e.edge]) <= E)));
         if (!allowed) {
           const endcap = Math.abs(a[0] - b[0]) <= ENDCAP_WIDTH
@@ -612,7 +612,7 @@ function phaseJump(prev, next) {
   return [...a].filter(p => !b.has(p)).length + [...b].filter(p => !a.has(p)).length !== 1;
 }
 function transitionContains(prev, next, T) {
-  // The plane has zero thickness, so the jump is at te. ch08 L278, L280, table 8.1 L296-L298, REVIEW-827.md L1138-L1163.
+  // The plane has zero thickness, so the jump is at te (textbook ch. 8).
   // crossTemp publishes the two sides. On master the farther side of each of the 225 jumps is 7.63e-8 from te, while te lies in the bracket. The error is that distance.
   const lo = Math.min(prev.t1, next.t0), hi = Math.max(prev.t1, next.t0);
   return T >= lo - TOLERANCES.temperature && T <= hi + TOLERANCES.temperature;

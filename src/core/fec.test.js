@@ -404,7 +404,7 @@ describe('铁碳相图', () => {
     expect(zoom.source.y + zoom.source.h).toBeLessThanOrEqual(layout.y1);
   });
 
-  it('组织标签名称与 827 意见一致', () => {
+  it('组织标签名称按课本', () => {
     const names = (mode) => new Set(diagramLabels(mode).map((item) => item.text));
     const structure = names('structure');
     const phase = names('phase');

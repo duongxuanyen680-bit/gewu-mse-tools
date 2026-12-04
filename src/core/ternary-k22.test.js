@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { coolStages, modelById } from './ternary.js';
 
-// REVIEW-827 L1206–1221、L1244。ch07 L220–222：两相区之间要以单相区或三相水平线隔开；
+// 课本第 7 章：两相区之间要以单相区或三相水平线隔开；
 // L356 共晶恒温转变；L441–467 包晶恒温转变。
 // 二元边上的不变反应在水平截面里退化成一条边，冷却顺序仍要留下恒温一步。
 const HOLD_CASES = [

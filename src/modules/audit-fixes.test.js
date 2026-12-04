@@ -64,7 +64,7 @@ describe('指数输入规整与错误原因提示', () => {
   });
 });
 
-describe('识图训练按图读数（knowledge-audit C-E1、C-E2）', () => {
+describe('识图训练按图读数', () => {
   // 截距沿正向晶轴读，落在反向即为负值，指数取倒数：
   // https://www.classe.cornell.edu/~dms79/xrd/xtallography/Miller%20Indices.htm
   // 六方 a₃ = −(a₁ + a₂)，i = −(h + k)：

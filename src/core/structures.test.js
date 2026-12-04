@@ -281,7 +281,7 @@ describe('典型结构', () => {
     }
     expect(byId.graphite.repeatable).toBe(false);
     expect(byId.graphite.mpId).toBe('mp-48');
-    // REVIEW-827 L1289–1292。ch09 没有石墨空间群，也没有 C60 的环数。
+    // 课本第 9 章没有石墨空间群，也没有 C60 的环数。
     expect(byId.graphite.group).toContain('P6₃/mmc');
     expect(byId.graphite.group).toContain('课本未给');
     expect(byId.c60.note).toContain('12 个五元环');

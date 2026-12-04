@@ -2,6 +2,10 @@ import { markSvg } from '../marks.js';
 
 // 新条目加在最前面。
 export const CHANGELOG = [
+  { date: '2026-12-04', items: [
+    '三元相图：立体图的温度轴改画在 A 角竖棱上，带刻度，三元共晶温度 TE 的刻度随组元熔点移动。',
+    '全站：分享网站链接时显示预览图。',
+  ] },
   { date: '2026-12-02', items: [
     '全站：顶栏新增 GitHub Star 按钮，显示实时 star 数；鼠标悬停可在 GitHub 提意见或来信反馈。',
   ] },

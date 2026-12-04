@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // 对外契约：用户浏览器、收藏的链接、导出的文件和部署都依赖它们，改了会悄悄伤到已有用户。
 // 要改先在 docs/architecture/ADR.md 说明迁移办法，再改这里。
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { downloadCanvas } from './export.js';
 import { NAV } from './registry.js';
@@ -29,5 +29,12 @@ describe('对外契约', () => {
   it('部署：带内容哈希的 /assets/* 长期缓存', () => {
     const headers = readFileSync('public/_headers', 'utf8');
     expect(headers).toMatch(/^\/assets\/\*\n\s+Cache-Control: public, max-age=31536000, immutable/m);
+  });
+
+  it('分享预览图：og:image 指向的文件在 public/ 里，构建后随站点发布', () => {
+    const html = readFileSync('index.html', 'utf8');
+    const file = html.match(/<meta property="og:image" content="https:\/\/mse-tools\.pages\.dev\/([^"]+)"/)?.[1];
+    expect(file).toBeTruthy();
+    expect(existsSync(`public/${file}`)).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { amounts, modelById } from '../core/ternary.js';
-import { formatCoolingSpan, percentText } from './ternary-common.js';
+import { amounts, featureMarks, modelById, toXY } from '../core/ternary.js';
+import { formatCoolingSpan, percentText, tempAxisLayout } from './ternary-common.js';
 
 // insoluble 90/5/5 的 L+α+γ 是 0.2828→0.2800，两位小数都写成 0.28。
 describe('冷却顺序温度', () => {
@@ -32,5 +32,28 @@ describe('成分百分数', () => {
       }
     }
     expect(ends).toBeGreaterThan(500);
+  });
+});
+
+describe('立体图温度轴', () => {
+  it('轴、刻度和温度标签都贴在 A 竖棱上，特殊温度刻度跟着模型走', () => {
+    const [ax, ay] = toXY([1, 0, 0]);
+    for (const id of ['insoluble', 'limited', 'isomorph']) {
+      const marks = featureMarks(modelById(id));
+      const axis = tempAxisLayout(marks);
+      expect(axis.line).toEqual([[ax, ay, 0], [ax, ay, 1]]);
+      for (const t of axis.ticks) expect(t.a.slice(0, 2)).toEqual([ax, ay]);
+      for (const l of axis.labels) {
+        expect(Math.abs(l.x - ax), `${id} ${l.text}`).toBeLessThan(0.12);
+        expect(l.y).toBeCloseTo(ay, 6);
+      }
+      const special = axis.labels.find((l) => l.role === 'special');
+      if (marks.specialLabel) {
+        expect(special.z).toBe(marks.special);
+        expect(axis.ticks.some((t) => t.a[2] === marks.special)).toBe(true);
+      } else expect(special).toBeUndefined();
+    }
+    const moved = tempAxisLayout({ ...featureMarks(modelById('insoluble')), special: 0.4 });
+    expect(moved.labels.find((l) => l.role === 'special').z).toBe(0.4);
   });
 });
